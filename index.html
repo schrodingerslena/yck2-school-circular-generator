@@ -9,7 +9,7 @@ main{display:grid;grid-template-columns:clamp(370px,33vw,480px) 1fr;height:calc(
 <main><aside><div class=row><h2>編輯通告</h2><button class=push onclick="start()">＋ 新通告</button></div>
 <div class=tabs><button id=form onclick="mode(0)">表格編輯</button><button id=ai onclick="mode(1)">✦ 智能示範</button></div>
 <div id=demo hidden><div class=hint>本機規則示範，未連接 AI。請逐行填寫欄位，英文文字請另行核對。</div><textarea id=promptText rows=8 placeholder="標題：&#10;英文標題：&#10;日期：&#10;地點：&#10;英文地點：&#10;集合：&#10;解散：&#10;費用："></textarea><button class=main onclick="parseDemo()">套用至新通告</button></div>
-<div id=editor></div><p><small>草稿只保留在此瀏覽器，請勿輸入學生個人資料。</small></p><button onclick="restore()">開啟已儲存草稿</button></aside>
+<div id=bi class=hint><div class=row><button id=makeBoth class=main onclick="makeBilingual()">生成雙語</button><button onclick="word(true)">雙語 Word</button></div><div id=translationState role=status></div></div><div id=editor></div><p><small>草稿只保留在此瀏覽器，請勿輸入學生個人資料。</small></p><button onclick="restore()">開啟已儲存草稿</button></aside>
 <section><nav><b>文件預覽</b><div class=tabs><button id=zh onclick="language(0)">中文</button><button id=en onclick="language(1)">English</button></div><small class=push id=count></small><button onclick="scale(-.1)">−</button><span id=zoom></span><button onclick="scale(.1)">＋</button></nav><div id=paper></div></section></main><div id=notice></div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),L=(a,b)=>lang?b:a
@@ -19,17 +19,63 @@ function start(){if(dirty&&!confirm('取代目前未儲存的內容？'))return 
 d={year:'2026/27',num:'',date:'',title:['',''],body:['',''],target:['',''],fee:'',note:['',''],sessions:[],reply:0,page:0}
 $('promptText').value=''
 dirty=false;$('status').textContent='本機示範';mode(0);render();return true}
-function mode(i){$('demo').hidden=!i;$('editor').hidden=!!i;$('form').className=i?'':'on';$('ai').className=i?'on':''}
-function parseDemo(){let a=Object.fromEntries($('promptText').value.split('\n').map(x=>x.split(/[:：](.*)/s)));if(!a.標題)return tell('請填寫標題');if(!start())return;Object.assign(d,{title:[a.標題,a.英文標題||''],body:['本校將舉辦「'+a.標題+'」，活動詳情如下。','The school will organise the following activity.'],sessions:[[a.日期||'',a.集合||'',a.解散||'',a.地點||'',a.英文地點||'',false]],fee:a.費用||''});render();change()}
+function mode(i){$('bi').hidden=!!i;$('demo').hidden=!i;$('editor').hidden=!!i;$('form').className=i?'':'on';$('ai').className=i?'on':''}
+function parseDemo(){let a=Object.fromEntries($('promptText').value.split('\n').map(x=>x.split(/[:：](.*)/s)));if(!a.標題)return tell('請填寫標題');if(!start())return;lang=0;Object.assign(d,{title:[a.標題,a.英文標題||''],body:['本校將舉辦「'+a.標題+'」，活動詳情如下。',''],sessions:[[a.日期||'',a.集合||'',a.解散||'',a.地點||'',a.英文地點||'',false]],fee:a.費用||''});render();change()}
 function save(){try{localStorage.setItem('circularV1',JSON.stringify(d));dirty=false;$('status').textContent='已儲存於本機';tell('已儲存目前的雙語草稿')}catch{tell('瀏覽器不支援本機儲存')}}
 function restore(){let x=localStorage.getItem('circularV1');if(!x)return tell('此瀏覽器未有草稿');if(!dirty||confirm('以已儲存的草稿取代目前內容？')){d=JSON.parse(x);dirty=false;$('status').textContent='本機示範';mode(0);render()}}
 function field(label,path,type='text'){let v=path.split('.').reduce((a,b)=>a[b],d);return '<label>'+label+(type==='area'?'<textarea rows=4 data-k="'+path+'">'+esc(v)+'</textarea>':'<input type="'+type+'" data-k="'+path+'" value="'+esc(v).replaceAll('"','&quot;')+'">')+'</label>'}
 function sel(label,k,opts){return '<label>'+label+'<select data-k="'+k+'">'+opts.map((o,i)=>'<option value="'+i+'" '+(d[k]==i?'selected':'')+'>'+o+'</option>').join('')+'</select></label>'}
 function render(){
+$('makeBoth').textContent=L('中文 → English','English → 中文')
+$('translationState').textContent=globalThis.Translator?.create?'填寫一種語言後按箭嘴翻譯。首次使用可能下載語言包。':'自動翻譯需支援本機翻譯的電腦版 Chrome。可手動切換中英文。'
+
 for(let k of ['teacher','agenda','recipient','items','extra','attachment','assembly','dismissal'])d[k]??=['','']
 d.deadline??='';d.layout??=0;d.contact??=0
 for(let s of d.sessions)while(s.length<10)s.push('')
-let f=field;$('zh').className=lang?'':'on';$('en').className=lang?'on':'';$('editor').innerHTML='<h3>基本資料</h3><div class=row>'+f('學年','year')+f('通告編號','num')+'</div>'+f('發文日期','date','date')+'<h3>'+L('中文','英文')+'內容　<button onclick="language(1-lang)">'+L('切換英文','切換中文')+'</button></h3>'+f('標題（可換行）','title.'+lang,'area')+f('正文','body.'+lang,'area')+f('編號事項（每行一項）','items.'+lang,'area')+sel('活動表格式','layout',['場次列表','日期／時間／地點／任務','活動詳細資料'])+'<h3>活動場次 · '+d.sessions.length+'</h3>'+d.sessions.map((s,i)=>{let p='sessions.'+i+'.';return '<div class=row>'+f('日期',p+0,'date')+'<button onclick="d.sessions.splice('+i+',1);render();change()">移除</button></div>'+f(L('地點','Venue'),p+(3+lang))+f('場次名稱',p+(6+lang))+f('任務或活動內容',p+(8+lang),'area')+'<div class=row>'+f('開始',p+1,'time')+f('結束',p+2,'time')+'</div><label><input style="width:auto" type=checkbox data-k="'+p+'5" '+(s[5]?'checked':'')+'> 必須出席</label><br>'}).join('')+'<button onclick="add()">＋ 新增場次</button>'+(d.sessions.length?f('對象','target.'+lang)+f('集合時間及地點','assembly.'+lang)+f('解散時間及地點','dismissal.'+lang)+f('負責老師','teacher.'+lang)+f('活動流程','agenda.'+lang,'area')+f('費用 HK$（0 為全免）','fee','number'):'')+f('補充說明','note.'+lang,'area')+f('附件名稱（另附文件）','attachment.'+lang)+'<h3>家長回條</h3>'+sel('回條類型','reply',['無回條','知悉','準時出席及聯絡電話','家庭報名','同意／不同意','逐場勾選'])+f('交回限期','deadline','date')+f('交回對象','recipient.'+lang)+f('回條補充文字','extra.'+lang,'area')+sel('緊急聯絡資料','contact',['依回條類型','電話及學生手提','姓名、電話及學生手提','不需要'])+sel('回條位置','page',['自動分頁','另起一頁']);preview()}
+let f=field;$('zh').className=lang?'':'on';$('en').className=lang?'on':'';$('editor').innerHTML='<h3>基本資料</h3><div class=row>'+f('學年','year')+f('通告編號','num')+'</div>'+f('發文日期','date','date')+'<h3>'+L('中文','英文')+'內容　<button onclick="toggleEditorLanguage()">'+L('切換英文','切換中文')+'</button></h3>'+f('標題（可換行）','title.'+lang,'area')+f('正文','body.'+lang,'area')+f('編號事項（每行一項）','items.'+lang,'area')+sel('活動表格式','layout',['場次列表','日期／時間／地點／任務','活動詳細資料'])+'<h3>活動場次 · '+d.sessions.length+'</h3>'+d.sessions.map((s,i)=>{let p='sessions.'+i+'.';return '<div class=row>'+f('日期',p+0,'date')+'<button onclick="d.sessions.splice('+i+',1);render();change()">移除</button></div>'+f(L('地點','Venue'),p+(3+lang))+f('場次名稱',p+(6+lang))+f('任務或活動內容',p+(8+lang),'area')+'<div class=row>'+f('開始',p+1,'time')+f('結束',p+2,'time')+'</div><label><input style="width:auto" type=checkbox data-k="'+p+'5" '+(s[5]?'checked':'')+'> 必須出席</label><br>'}).join('')+'<button onclick="add()">＋ 新增場次</button>'+(d.sessions.length?f('對象','target.'+lang)+f('集合時間及地點','assembly.'+lang)+f('解散時間及地點','dismissal.'+lang)+f('負責老師','teacher.'+lang)+f('活動流程','agenda.'+lang,'area')+f('費用 HK$（0 為全免）','fee','number'):'')+f('補充說明','note.'+lang,'area')+f('附件名稱（另附文件）','attachment.'+lang)+'<h3>家長回條</h3>'+sel('回條類型','reply',['無回條','知悉','準時出席及聯絡電話','家庭報名','同意／不同意','逐場勾選'])+f('交回限期','deadline','date')+f('交回對象','recipient.'+lang)+f('回條補充文字','extra.'+lang,'area')+sel('緊急聯絡資料','contact',['依回條類型','電話及學生手提','姓名、電話及學生手提','不需要'])+sel('回條位置','page',['自動分頁','另起一頁']);preview()}
+function toggleEditorLanguage(){language(lang===1?0:1)}
+function translationPairs(data,source){
+ const pairs=[]
+ function addPair(arr,offset){
+  const from=offset+source,to=offset+1-source
+  if(arr[from]?.trim())pairs.push({arr,to,text:arr[from]})
+ }
+ for(const k of ['title','body','target','note','teacher','agenda','recipient','items','extra','attachment','assembly','dismissal'])addPair(data[k],0)
+ for(const s of data.sessions)for(const i of [3,6,8])addPair(s,i)
+ return pairs
+}
+async function makeBilingual(){
+ const button=$('makeBoth'),msg=$('translationState'),source=lang,original=d,snapshot=JSON.stringify(d),pairs=translationPairs(d,source)
+ if(!pairs.length){msg.textContent='請先在目前語言輸入內容。';return}
+ if(!globalThis.Translator?.create){msg.textContent='此瀏覽器未提供本機翻譯。請在電腦版 Chrome 開啟，或切換語言手動填寫。';return}
+ const existing=pairs.filter(p=>p.arr[p.to]?.trim())
+ if(existing.length&&!confirm('另一語言已有 '+existing.length+' 個對應欄位。確定以新譯文取代？取消可保留原文。'))return
+ const codes=['zh-Hant','en'],opts={sourceLanguage:codes[source],targetLanguage:codes[1-source]}
+ let engine
+ button.disabled=true
+ try{
+  msg.textContent='正在準備本機翻譯，首次使用可能需要下載語言包。'
+  engine=await globalThis.Translator.create(opts)
+  const results=[]
+  for(const p of pairs){
+   msg.textContent='正在翻譯 '+(results.length+1)+' / '+pairs.length
+   const lines=[]
+   for(const line of p.text.split('\n')){
+    if(!line.trim()){lines.push('');continue}
+    const translated=await engine.translate(line)
+    if(!translated?.trim())throw Error('empty')
+    lines.push(translated.trim())
+   }
+   results.push(lines.join('\n'))
+  }
+  if(d!==original||snapshot!==JSON.stringify(d)){msg.textContent='資料已更改，未套用譯文。請重新產生。';return}
+  pairs.forEach((p,i)=>p.arr[p.to]=results[i])
+  language(1-source);change()
+  msg.textContent='雙語草稿已生成。請核對姓名、地點及內容。修改原文後請重新生成。'
+ }catch{msg.textContent='本機翻譯未完成，原文已保留。請檢查電腦版 Chrome 的語言包及網絡連線。'}
+ finally{button.disabled=false;engine?.destroy?.()}
+}
+
 function language(i){lang=i;render()}
 function add(){d.sessions.push(['','','','','',false]);render();change()}
 $('editor').oninput=e=>{let t=e.target,p=t.dataset.k.split('.'),k=p.pop(),a=p.reduce((x,y)=>x[y],d);a[k]=t.type==='checkbox'?t.checked:t.tagName==='SELECT'?+t.value:t.value;change()}
