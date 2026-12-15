@@ -31,14 +31,17 @@ export async function translate(input,config,allow,send){
  const options={source_lang:source?'English':'Traditional Chinese',target_lang:source?'Traditional Chinese':'English',
    domains:'Formal secondary school circulars for parents in Hong Kong. Use Hong Kong terminology and British spelling in English. Keep YCKREF codes unchanged.',
    ...(terms.length?{terms}:{})}
- if(!await allow())return send(429,{})
- const result=await fetch(config.url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(45000),
+ const allowed=await allow().catch(()=>null)
+ if(allowed===null)return send(503,{error:'rate-limiter'})
+ if(!allowed)return send(429,{})
+ let result
+ try{result=await fetch(config.url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(45000),
    headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},
-   body:JSON.stringify({model:'qwen-mt-plus',messages:[{role:'user',content}],translation_options:options})})
- if(!result.ok)return send(result.status===429?429:502,{error:[401,403].includes(result.status)?'credentials':'upstream'})
- const choice=(await result.json()).choices?.[0]
+   body:JSON.stringify({model:'qwen-mt-plus',messages:[{role:'user',content}],translation_options:options})})}catch(e){return send(502,{error:e.name==='TimeoutError'?'timeout':'connection'})}
+ if(!result.ok)return send(result.status===429?429:502,{error:[401,403].includes(result.status)?'credentials':`upstream-${result.status}`})
+ const choice=(await result.json().catch(()=>null))?.choices?.[0]
  let translation=choice?.message?.content?.trim()
- if(!translation||choice.finish_reason&&choice.finish_reason!=='stop'||translation.includes(config.key))return send(502,{})
+ if(!translation||choice.finish_reason&&choice.finish_reason!=='stop'||translation.includes(config.key))return send(502,{error:'invalid-response'})
  const unsafe=()=>send(422,{error:'check'})
  for(let i=0;i<refs.length;i++){
    const tag='YCKREF'+(i+1)+'X'
