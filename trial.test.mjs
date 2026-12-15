@@ -60,3 +60,23 @@ test('static build and Pages remain separate and secret-free',async()=>{
  assert.match(await readFile('public/index.html','utf8'),/data-qwen="ready"/)
  for(const file of await readdir('public'))assert.doesNotMatch(await readFile('public/'+file,'utf8'),/DASHSCOPE_API_KEY|TRIAL_PASSWORD|sk-ws-[\w.-]{16}/)
 })
+
+test('Singapore fallback is DNS-only and does not follow redirects or expose diagnostics',async t=>{
+ const mock=globalThis.fetch
+ t.after(()=>{globalThis.fetch=mock})
+ let hosts=[]
+ globalThis.fetch=async(url,opts)=>{
+   hosts.push(new URL(url).hostname)
+   assert.equal(opts.redirect,'manual')
+   if(hosts.length===1)throw new Error('DNS lookup failed')
+   return Response.json({choices:[{message:{content:'Please assemble.'}}]})
+ }
+ assert.equal((await (await post('請集合。')).json()).translation,'Please assemble.')
+ assert.deepEqual(hosts,['ws-example.ap-southeast-1.maas.aliyuncs.com','dashscope-intl.aliyuncs.com'])
+ let count=0
+ globalThis.fetch=async()=>{count++;throw new Error(env.DASHSCOPE_API_KEY)}
+ assert.deepEqual(await (await post('請集合。')).json(),{error:'connection'})
+ globalThis.fetch=async()=>{count++;return Response.redirect('https://example.invalid/')}
+ assert.deepEqual(await (await post('請集合。')).json(),{error:'upstream-302'})
+ assert.equal(count,2)
+})
