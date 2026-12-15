@@ -1,12 +1,10 @@
 async function word(both=false){
- if(both&&(!d.title.every(t=>t.trim())||!d.body.every(t=>t.trim()))){tell('請先完成中英文標題和正文');return}
- if(!check())return
  try{
  const {Paragraph,TextRun,ImageRun,Table,TableRow,TableCell,Document,Packer}=docx
  const file=(refNumber()||'Draft')+'.'+(d.title[both?0:lang]||'Circular').replace(/[\\/:*?"<>|\r\n]/g,' ').trim().slice(0,90)+(both?'_ZH_EN':'')+'.docx'
  const children=[],head=Uint8Array.from(atob(document.querySelector('#paper img').src.split(',')[1]),c=>c.charCodeAt(0))
  function para(t,alignment='left',bold=false,keepNext=false){
- return new Paragraph({alignment,keepNext,keepLines:true,spacing:{after:78,line:276},children:t.split('\n').map((text,i)=>new TextRun({text,break:i?1:0,bold,font:{ascii:'Times New Roman',hAnsi:'Times New Roman',eastAsia:'標楷體'},size:22}))})}
+ return new Paragraph({alignment,keepNext,keepLines:true,spacing:{after:78,line:276},children:t.split('\n').map((text,i)=>new TextRun({text,break:i?1:0,bold,font:{ascii:'Times New Roman',hAnsi:'Times New Roman',eastAsia:'PMingLiU',cs:'Times New Roman'},size:22}))})}
  function addNode(n,keep=false){
  if(n.nodeType===3){if(n.textContent.trim())children.push(para(n.textContent));return}
  if(n.tagName==='IMG')children.push(new Paragraph({children:[new ImageRun({type:'png',data:head,transformation:{width:500,height:110}})]}))
@@ -22,7 +20,7 @@ async function word(both=false){
    for(const page of $('paper').children)for(const node of page.childNodes)addNode(node)
   }
  }finally{if(both){lang=previous;preview()}}
- const doc=new Document({sections:[{properties:{page:{size:{width:11906,height:16838},margin:{left:both||lang?1134:720,right:both||lang?1134:720,top:both||!lang?720:567,bottom:425}}},children}]})
+ const doc=new Document({styles:{default:{document:{run:{font:{ascii:'Times New Roman',hAnsi:'Times New Roman',eastAsia:'PMingLiU',cs:'Times New Roman'},size:22}}}},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{left:both||lang?1134:720,right:both||lang?1134:720,top:both||!lang?720:567,bottom:425}}},children}]})
  const a=document.createElement('a');a.href=URL.createObjectURL(await Packer.toBlob(doc));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(err){tell('匯出失敗，請重新載入或選擇列印 / PDF');console.error(err)}
 }
