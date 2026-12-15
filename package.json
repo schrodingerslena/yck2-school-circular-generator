@@ -1,0 +1,5 @@
+{
+ "name":"yck2-circular-trial",
+ "private":true,
+ "scripts":{"build":"node build.mjs"}
+}
