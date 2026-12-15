@@ -1,0 +1,20 @@
+async function word(){
+ if(!check())return
+ try{
+ const {Paragraph,TextRun,ImageRun,Table,TableRow,TableCell,Document,Packer}=docx
+ const file='Circular_'+(d.num||'Draft')+L('_ZH','_EN')+'.docx'
+ const children=[],head=Uint8Array.from(atob(document.querySelector('#paper img').src.split(',')[1]),c=>c.charCodeAt(0))
+ function para(t,alignment='left',bold=false,keepNext=false){
+ return new Paragraph({alignment,keepNext,keepLines:true,spacing:{after:96,line:300},children:t.split('\n').map((text,i)=>new TextRun({text,break:i?1:0,bold,font:{ascii:'Times New Roman',hAnsi:'Times New Roman',eastAsia:'新細明體'},size:23}))})}
+ function addNode(n,keep=false){
+ if(n.nodeType===3){if(n.textContent.trim())children.push(para(n.textContent));return}
+ if(n.tagName==='IMG')children.push(new Paragraph({children:[new ImageRun({type:'png',data:head,transformation:{width:500,height:110}})]}))
+ else if(n.tagName==='TABLE')children.push(new Table({width:{size:9720,type:'dxa'},columnWidths:[2400,7320],rows:Array.from(n.rows,r=>new TableRow({cantSplit:true,children:Array.from(r.cells,(c,i)=>new TableCell({width:{size:i?7320:2400,type:'dxa'},children:[para(c.innerText)]}))}))}))
+ else if(n.className==='slip'){children.push(new Paragraph({pageBreakBefore:!n.previousElementSibling,keepNext:true,border:{bottom:{style:'dashed',size:5,color:'666666'}},spacing:{after:100}}));Array.from(n.children).forEach((e,i)=>addNode(e,i<n.children.length-1))}
+ else if(n.innerText)children.push(para(n.innerText,n.className==='r'?'right':n.className==='c'||n.tagName==='FOOTER'?'center':'left',!!n.querySelector('b'),keep))
+ }
+ for(const page of $('paper').children)for(const node of page.childNodes)addNode(node)
+ const doc=new Document({sections:[{properties:{page:{size:{width:11906,height:16838},margin:{left:1080,right:1080,top:650,bottom:650}}},children}]})
+ const a=document.createElement('a');a.href=URL.createObjectURL(await Packer.toBlob(doc));a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }catch(err){tell('匯出失敗，請重新載入或選擇列印 / PDF');console.error(err)}
+}
