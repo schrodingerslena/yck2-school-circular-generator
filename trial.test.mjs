@@ -80,3 +80,21 @@ test('Singapore fallback is DNS-only and does not follow redirects or expose dia
  assert.deepEqual(await (await post('請集合。')).json(),{error:'upstream-302'})
  assert.equal(count,2)
 })
+
+test('drafting requires authentication, limits input and returns only reviewed fields',async()=>{
+ const data={language:'zh-HK',style:'notice',title:'頒獎典禮',purpose:'陪同同學出席',target:'中一',action:''}
+ let calls=0
+ const AI={run:async(model,options)=>{
+   calls++
+   assert.ok(!JSON.stringify(options).includes('unrelated'))
+   return {response:'{"opening":"本校將安排中一同學出席頒獎典禮。","closing":"請鼓勵孩子分享見聞。"}'}
+ }}
+ const request=(patch={},authorization=auth,bindings={AI})=>worker.fetch(new Request(origin+'/api/draft',{method:'POST',headers:{origin,authorization,'Content-Type':'application/json'},body:JSON.stringify({...data,...patch})}),{...env,...bindings})
+ assert.equal((await request({},'')).status,401)
+ assert.equal((await request({purpose:'學號 12'})).status,422)
+ assert.equal((await request({purpose:''})).status,400)
+ assert.equal((await request({},auth,{AI,TRIAL_LIMIT:{limit:async()=>({success:false})}})).status,429)
+ assert.equal(calls,0)
+ assert.equal((await (await request({extra:'unrelated'})).json()).closing,'請鼓勵孩子分享見聞。')
+ assert.equal((await request({},auth,{AI:{run:async()=>({response:'bad'})}})).status,502)
+})

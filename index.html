@@ -8,7 +8,7 @@ main{display:grid;grid-template-columns:clamp(370px,33vw,480px) 1fr;height:calc(
 details{border-top:1px solid #dbe2ec;padding:14px 0}summary{cursor:pointer;font-weight:bold;font-size:15px;color:#243f65}summary small{float:right;font-weight:400;font-size:12px}details[open] summary{color:#2059c4;margin-bottom:10px}details textarea{min-height:60px}details button{margin:6px 0}details .pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tool{padding:10px 0;color:#536882;line-height:1.6;font-size:13px}.sheet .grid{table-layout:fixed;margin:10px 0}.grid td:first-child{width:auto}.grid tr:first-child{font-weight:bold;text-align:center;background:#eef1f5}.sheet td{overflow-wrap:anywhere}.sheet p:empty{display:none}.sheet .sub{font-weight:bold;margin-bottom:3px}.sheet p{margin:8px 0}.sheet .slip{line-height:1.45}.sheet footer{margin:10px auto}.sheet .r{white-space:pre-wrap}.sheet img{margin-bottom:8px}
 .listbox{margin:18px 0 10px;font-size:13px}.lineitem{display:flex;align-items:center;gap:8px;margin-top:7px}.lineitem span{color:#62728b;min-width:18px;text-align:center}.lineitem input{flex:1;margin:0}.lineitem button{margin:0;padding:10px 8px;font-size:13px}.moreEntry{color:#2159cf;background:#f1f6ff;width:100%}#switchUI{font-size:13px;padding:7px}html[lang=en-GB] header,html[lang=en-GB] .row{flex-wrap:wrap}html[lang=en-GB] header{height:auto;min-height:70px}html[lang=en-GB] summary small{float:none;margin-left:8px}html[lang=en-GB] #bi button{flex:1;padding:10px 6px} @media(max-width:780px){html[lang=en-GB] nav{flex-wrap:wrap;height:auto}html[lang=en-GB] .tabs button{padding:6px}}#bi{font-size:12px;margin:8px 0}#translationState{margin-top:6px}#editor summary{font-size:15px}.sheet{font:11pt/1.15 'Times New Roman','PMingLiU','新細明體',serif;padding:48px 48px 29px}.sheet table{font:inherit}.sheet td:first-child{width:19%}.sheet .grid td:first-child{width:auto}.sheet .tasks td:first-child{width:21%}.sheet .slip{line-height:1.15}.sheet td{padding:4px 8px}html[lang=en-GB] .sheet{padding:38px 76px 29px}html[lang=en-GB] .sheet td:first-child{width:26%}html[lang=en-GB] .grid td:first-child{width:auto}
 #options button{width:100%;text-align:left;line-height:1.6;font-weight:400}#options strong{display:block;color:#2354b4}#options button[aria-pressed=true]{background:#edf4ff;border-color:#245aca}.pick{border-bottom:1px solid #e7edf4}.pick>label{display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 0;margin:0;font-size:14px}.pick input[type=checkbox]{width:18px;height:18px;accent-color:#2159cf;margin:0}.answer{padding:0 0 12px 28px}.answer label{margin:0}.answer>label:first-child{font-size:0}.answer>label:has([data-k=fee]),.answer>label:has([data-k=eventDate]){font-size:12px}.answer input,.answer textarea{font-size:15px}.pick:has(:checked)>label{color:#1d50b6}.sheet *{font-family:'Times New Roman','PMingLiU','新細明體',serif}
-</style>
+.writer{margin:12px 0;padding:12px;background:#f0f5ff;border-radius:10px}.writer small{display:block;line-height:1.6;margin:8px 0;color:#415572}.writer p{line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}.writer button{margin:4px 0}.writer #writeBtn{width:100%}.writer #draftPreview{background:white;border-radius:8px;padding:12px}.writer strong{color:#2354b4}</style>
 <header><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7"><path d="M5 2h10l5 5v15H5zM14 2v6h6M8 12h9M8 16h7"/></svg><b>通告工作室</b><span class=tag>YCK2</span><button id="switchUI" onclick="toggleEditorLanguage()">切換英文</button><small id=status class=push>本機示範</small><button id=mobile onclick="document.body.classList.toggle('view');this.textContent=document.body.classList.contains('view')?L('編輯','Edit'):L('預覽','Preview');fit()">預覽</button><button onclick="save()">儲存草稿</button><button onclick="printDoc()">列印 / PDF</button><button class=main onclick="word()">↓ Word</button></header>
 <main><aside><div class=row><h2>編輯通告</h2><button class=push onclick="start()">＋ 新通告</button></div>
 <div hidden class=tabs><button id=form onclick="mode(0)">自行輸入</button><button id=ai onclick="mode(1)">✦ 智能示範</button></div>
@@ -106,7 +106,7 @@ $('termsHeading').textContent=L('校本翻譯詞庫','School glossary')+' ('+sch
 $('filterTerms').placeholder=L('搜尋中英文詞彙','Search Chinese or English')
 $('provider').options[0].textContent=L('本機翻譯','Local translation')
 showTerms();providerInfo()
-d.stops??=[];d.purpose??=['',''];d.eventDate??='';d.multi??=!!d.dates?.some(Boolean);d.outing??=0;d.returnTo??=d.recipient?.some(Boolean)?2:0
+d.ending??=['',''];d.action??=['',''];d.style??=0;d.stops??=[];d.purpose??=['',''];d.eventDate??='';d.multi??=!!d.dates?.some(Boolean);d.outing??=0;d.returnTo??=d.recipient?.some(Boolean)?2:0
 $('makeBoth').textContent=L('生成英文通告',d.title[0]&&!d.title[1]?'Generate from Chinese':'Translate to Chinese')
 if($('provider').value==='local')$('translationState').textContent=globalThis.Translator?.create?L('填寫一種語言後按翻譯按鈕。首次使用可能下載語言包。','Enter text in one language, then translate. A language pack may download on first use.'):L('中譯英可下載本機模型，首次使用建議連接 Wi-Fi。','Chinese to English supports a local model. English to Chinese requires built-in translation.')
 
@@ -129,9 +129,9 @@ const grids=d.tables.map((x,i)=>txt(L('表格標題','Table title'),'tables.'+i+
 const closing=txt(L('補充說明','Additional notes'),'note',true)+listFields('attachment')+txt(L('查詢方式／聯絡老師','Enquiries / Contact teacher'),'enquiry')+txt(L('署名（留空使用校長職銜）','Sign-off (defaults to Principal)'),'signature')
 const reply=sel(L('回條類型','Reply slip type'),'reply',[L('無回條','No reply slip'),L('知悉','Acknowledgement'),L('準時出席','Punctual attendance'),L('家庭報名','Family registration'),L('同意／不同意','Consent / Decline'),L('逐場勾選','Select sessions'),L('自訂回條','Custom reply slip')])
 const intro=txt(L('通告標題','Subject'),'title')+f(L('發文日期','Issue date'),'date','date')+
- txt(L('描述活動及目的（只供擬稿）','Describe the activity and its purpose (drafting only)'),'purpose',true)+
- '<div class=tool>'+L('按下其中一款句式，再按需要修改首段。','Choose an opening, then edit it below.')+'</div><div id=options></div>'+
- txt(L('首段（可直接修改）','Opening paragraph (editable)'),'body',true)+f(L('通訊編號（可稍後填寫）','Circular number (optional)'),'num')
+ txt(L('活動內容及目的（可用簡短筆記）','Describe the activity and its purpose (drafting only)'),'purpose',true)+
+ draftTools()+'<details><summary>'+L('固定句式（不用 AI）','Template openings (offline)')+'</summary><div id=options></div></details>'+
+ txt(L('開頭（可直接修改）','Opening paragraph (editable)'),'body',true)+txt(L('結尾（在回條指示及查詢方式之前）','Closing paragraph (before reply instructions and enquiries)'),'ending',true)+f(L('通訊編號（可稍後填寫）','Circular number (optional)'),'num')
 const activity='<div class=tool>'+L('勾選需要的項目。取消勾選會隱藏內容並保留已填資料。','Select the details to include. Hidden values are retained.')+'</div>'+activityLabels.map(([k,z,en])=>{
  const label=L(z,en),on=d.include[k]
  let input=''
@@ -145,11 +145,53 @@ const activity='<div class=tool>'+L('勾選需要的項目。取消勾選會隱�
 }).join('')
 const slip=sel(L('活動類別','Activity type'),'outing',[L('校內','On campus'),L('校外（附緊急及學生電話欄）','Outing (includes contact numbers)')])+reply+(!d.reply?'':sel(L('回條交回','Return to'),'returnTo',[L('負責老師','Teachers-in-charge'),L('班主任','Class teacher'),L('自訂','Other')])+(d.returnTo===2?txt(L('收件人','Recipient'),'recipient'):'')+f(L('交回限期（選填）','Deadline (optional)'),'deadline','date')+group('extraSlip',L('其他回條設定','Reply slip settings'),'',txt(L('自訂聲明','Statement'),'statement',true)+listFields('choices')+txt(L('補充文字','Additional text'),'extra',true)+listFields('blanks')+sel(L('回條位置','Placement'),'page',[L('自動分頁','Automatic'),L('另起一頁','New page')])))
 const extra=group('settings',L('學年及稱謂','Year and salutation'),'',f(L('學年','School year'),'year')+salutation)+group('paragraphs',L('段落及編號事項','Additional paragraphs'),'',paragraphs)+group('sessions',L('多場活動及繳費','Sessions and payment'),'',txt(L('活動時間','Time'),'times')+sessions+txt(L('繳費方式','Payment'),'payment')+txt(L('活動流程','Programme'),'agenda',true))+group('grids',L('自訂表格','Custom tables'),L('可貼上 Excel','Paste from Excel'),grids)+group('closing',L('結語及附件','Closing and attachments'),'',closing)
-$('editor').innerHTML=group('intro',L('01　標題與首段','01  Subject and opening'),d.year, intro,true)+group('activity',L('02　活動詳情','02  Activity details'),L('手動填寫','Manual entry'),activity,true)+group('slipForm',L('03　家長回條','03  Reply slip'),'',slip,true)+group('extras',L('進階設定','Advanced'),L('選填','Optional'),extra)
+$('editor').innerHTML=group('intro',L('01　標題與正文','01  Subject and paragraphs'),d.year, intro,true)+group('activity',L('02　活動詳情','02  Activity details'),L('手動填寫','Manual entry'),activity,true)+group('slipForm',L('03　家長回條','03  Reply slip'),'',slip,true)+group('extras',L('進階設定','Advanced'),L('選填','Optional'),extra)
 showOpenings();preview()}
 function toggleDate(){
  if(!d.multi&&d.eventDate&&!d.dates.some(Boolean)){d.dates=[date(d.eventDate,true)];let before=lang;lang=1-before;const other=date(d.eventDate,true);lang=before;d.dates=before?[other,d.dates[0]]:[d.dates[0],other]}
  d.multi=!d.multi;render();change()
+}
+let suggestion=null
+function factsForDraft(){
+ return {language:lang?'en-GB':'zh-HK',style:['notice','invitation','reminder'][d.style],title:d.title[lang].trim(),purpose:d.purpose[lang].trim(),target:d.include.target?d.target[lang].trim():'',action:d.action[lang].trim()}
+}
+function draftTools(){
+ if(document.documentElement.dataset.qwen!=='ready')return ''
+ return '<div class="writer">'+sel(L('通告用途','Purpose'),'style',L(['通知安排','邀請參加','溫馨提示'],['Notice','Invitation','Reminder']))+
+ field(L('希望家長做甚麼？（選填）','What should parents do? (optional)'),'action.'+lang)+
+ '<button type="button" class="main" id="writeBtn" onclick="writeDraft()">'+L('AI 擬寫開頭及結尾','Draft opening and closing with AI')+'</button>'+
+ '<small id="writerStatus" role="status">'+L('Cloudflare Workers AI · 只用虛構資料，生成前會先確認。','Cloudflare Workers AI · Use fictional details only. Review before sending.')+'</small>'+
+ '<div id="draftPreview" hidden><strong>'+L('建議開頭','Suggested opening')+'</strong><p id="proposedOpening"></p><strong>'+L('建議結尾','Suggested closing')+'</strong><p id="proposedClosing"></p>'+
+ '<button type="button" onclick="acceptDraft(0)">'+L('採用開頭','Use opening')+'</button> <button type="button" onclick="acceptDraft(1)">'+L('採用結尾','Use closing')+'</button> <button type="button" class="main" onclick="acceptDraft(2)">'+L('兩段都採用','Use both')+'</button></div></div>'
+}
+async function writeDraft(){
+ const facts=factsForDraft(),btn=$('writeBtn'),status=$('writerStatus'),original=d,stamp=JSON.stringify(facts)
+ if(!facts.purpose)return status.textContent=L('請先填寫活動內容及目的。','Describe the activity first.')
+ if(!confirm(L('以下內容會送往 Cloudflare Workers AI 擬稿，可能產生費用。請移除姓名、個人及機密資料。確認送出？','Send the following to Cloudflare Workers AI? Charges may apply. Remove names and private information.')+'\n\n'+[L(['通知安排','邀請參加','溫馨提示'],['Notice','Invitation','Reminder'])[d.style],facts.title,facts.purpose,facts.target,facts.action].filter(Boolean).join('\n')))return
+ btn.disabled=true;status.textContent=L('正在擬寫兩段文字…','Drafting both paragraphs…')
+ try{
+  const r=await fetch('/api/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:stamp,signal:AbortSignal.timeout(60000)})
+  const info=await r.json().catch(()=>({}))
+  if(!btn.isConnected||original!==d)return
+  if(!r.ok||!info.opening||!info.closing)throw Error(info.error||String(r.status))
+  if(stamp!==JSON.stringify(factsForDraft()))throw Error('changed')
+  suggestion={...info,stamp}
+  $('proposedOpening').textContent=info.opening
+  $('proposedClosing').textContent=info.closing
+  $('draftPreview').hidden=false
+  status.textContent=L('請核對事實。採用後仍可逐字修改。','Check the facts. You can edit either paragraph after applying it.')
+  btn.textContent=L('重新擬寫','Try another draft')
+ }catch(e){
+  status.textContent=({private:L('請移除聯絡資料、學號或網址。','Remove personal details and URLs.'),input:L('每欄最多 800 字。','Limit each field to 800 characters.'),limit:L('請稍後再試。','Try again shortly.'),changed:L('資料有變，請重新擬寫。','Details changed. Please regenerate.')})[e.message]||L('未能取得合適建議，原稿已保留。請重試。','No suitable draft returned. Your original is unchanged. Please retry.')+' ('+e.message+')'
+ }finally{btn.disabled=false}
+}
+function acceptDraft(mode){
+ if(!suggestion||suggestion.stamp!==JSON.stringify(factsForDraft()))return tell(L('請按最新資料重新擬寫。','Please regenerate using the latest details.'))
+ const edits=[['body',suggestion.opening],['ending',suggestion.closing]].filter(([k,v],i)=>(mode===2||mode===i)&&d[k][lang]!==v)
+ if(!edits.length)return
+ if(edits.some(([k])=>d[k][lang].trim())&&!confirm(L('取代所選段落的現有文字？','Replace the selected paragraphs?')))return
+ for(const [k,v] of edits){d[k][lang]=v;$('editor').querySelector('[data-k="'+k+'.'+lang+'"]').value=v}
+ change();$('writerStatus').textContent=L('已更新預覽。請核對內容並另行更新另一語言。','Preview updated. Review the draft and update the other language separately.')
 }
 function openings(){
  const p=d.purpose[lang].trim().replace(/[。.!！]+$/,''),t=d.title[lang].trim()||L('本次活動','the activity')
@@ -193,7 +235,7 @@ function translationPairs(data,source,cloud=false){
   const from=offset+source,to=offset+1-source
   if(arr[from]?.trim())pairs.push({arr,to,text:arr[from]})
  }
- for(const k of ['title','body','target','note','teacher','agenda','recipient','items','extra','attachment','assembly','dismissal'])addPair(data[k],0)
+ for(const k of ['title','body','ending','target','note','teacher','agenda','recipient','items','extra','attachment','assembly','dismissal'])addPair(data[k],0)
  for(const k of more)if(k!=='dates'||data.multi)addPair(data[k],0)
  if(data.include.dismissal)for(const x of data.stops)addPair(x,0)
  for(const block of [...data.blocks,...data.tables]){addPair(block.heading,0);addPair(block.text,0)}
@@ -358,7 +400,7 @@ a+=d.tables.map(customGrid).join('')
 let to=d.returnTo===2?esc(d.recipient[lang]):d.returnTo?L('班主任','the class teacher'):L('負責老師','the teachers-in-charge'),by=d.deadline?date(d.deadline):''
 let instruction=L('請'+(by?'於'+by+'或之前':'')+'將已簽署的回條交回'+to+'。','Please return the signed reply slip'+(to?' to '+to:'')+(by?' by '+by:'')+'.')
 a+=lines(d.attachment[lang]).map((x,i)=>'<p>'+L('附件 ','Attachment ')+(i+1)+'　'+esc(x)+'</p>').join('')
-a+='<p>'+esc(d.note[lang])+'</p>'+(d.reply?'<p>'+instruction+'</p>':'')+'<p>'+(esc(d.enquiry[lang])||L('如有任何查詢，請致電 25518285 與負責老師聯絡。','If you have any inquiries, please contact the teachers-in-charge at 25518285.'))+'</p><p class=r>'+(esc(d.signature[lang])||L('賴子軒校長　謹啟','Yours faithfully,\nMr. LAI Tsz-hin\nPrincipal'))+'</p>'+L('<p>'+date(d.date)+'</p>','')+'<footer>'+L('謙遜　　服務　　仁愛','Humility · Service · Love')+'</footer>'
+a+='<p>'+esc(d.note[lang])+'</p>'+(d.ending[lang]?'<p>'+esc(d.ending[lang])+'</p>':'')+(d.reply?'<p>'+instruction+'</p>':'')+'<p>'+(esc(d.enquiry[lang])||L('如有任何查詢，請致電 25518285 與負責老師聯絡。','If you have any inquiries, please contact the teachers-in-charge at 25518285.'))+'</p><p class=r>'+(esc(d.signature[lang])||L('賴子軒校長　謹啟','Yours faithfully,\nMr. LAI Tsz-hin\nPrincipal'))+'</p>'+L('<p>'+date(d.date)+'</p>','')+'<footer>'+L('謙遜　　服務　　仁愛','Humility · Service · Love')+'</footer>'
 let options=d.reply===4?L('\n□ 本人同意敝子女參加上述活動。\n□ 本人不同意敝子女參加上述活動。','\n□ I consent to my child participating in the activity.\n□ I do not consent to my child participating in the activity.'):d.reply===5?L('\n本人同意敝子女參加以下勾選的場次：','\nI consent to my child attending the selected sessions:')+d.sessions.map(s=>'\n□ '+session(s)).join(''):''
 if(dismissal.length>1)options+=L('\n本人同意敝子女的解散方式如下（請選一項）：','\nI agree to the following dismissal arrangement (choose one):')+dismissal.map(x=>'\n□ '+x).join('')
 options+=lines(d.choices[lang]).map(x=>'\n□ '+esc(x)).join('')

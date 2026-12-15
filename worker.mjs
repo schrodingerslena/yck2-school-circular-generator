@@ -1,3 +1,4 @@
+import {draft} from './draft.mjs'
 import {settings,translate} from './qwen.mjs'
 
 async function matches(a,b){
@@ -21,7 +22,7 @@ export default {async fetch(req,env){
    for(const [name,value] of Object.entries(headers))out.headers.set(name,value)
    return out
  }
- if(url.pathname!=='/api/translate'||req.method!=='POST')return send(404,{})
+ if(!['/api/translate','/api/draft'].includes(url.pathname)||req.method!=='POST')return send(404,{})
  if(req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return send(403,{})
  try{
  let body=''
@@ -32,6 +33,7 @@ export default {async fetch(req,env){
  }
  let input
  try{input=JSON.parse(body)}catch{return send(400,{})}
+ if(url.pathname==='/api/draft')return await draft(input,env,send)
  return await translate(input,config,async()=> (await env.TRIAL_LIMIT.limit({key:'teacher'})).success,send)
  }catch{return send(502,{})}
 }}
