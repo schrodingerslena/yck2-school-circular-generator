@@ -1,6 +1,21 @@
 import {draft} from './draft.mjs'
 import {settings,translate} from './qwen.mjs'
 
+export class DraftQuota {
+ constructor(state){this.state=state}
+ async fetch(){
+  return this.state.blockConcurrencyWhile(async()=>{
+   const storage=this.state.storage
+   const day=Math.floor((Date.now()+8*3600000)/86400000)
+   const record=await storage.get('usage')
+   const count=record?.day===day?record.count:0
+   if(count>=10)return new Response(null,{status:429})
+   await storage.put('usage',{day,count:count+1})
+   return Response.json({remaining:9-count})
+  })
+ }
+}
+
 async function matches(a,b){
  const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
  const [x,y]=await Promise.all([hash(a),hash(b)])
@@ -24,7 +39,8 @@ export default {async fetch(req,env){
  const config=settings(env)
  if(!config||!env.TRIAL_LIMIT||!/^[!-~]{16,128}$/.test(env.TRIAL_PASSWORD||''))
    return new Response('請檢查三項密鑰設定。Check all three Worker secrets.',{status:503,headers})
- if(!await matches(req.headers.get('Authorization')||'','Basic '+btoa('teacher:'+env.TRIAL_PASSWORD)))
+ const isDraft=url.pathname==='/api/draft'&&req.method==='POST'
+ if(!isDraft&&!await matches(req.headers.get('Authorization')||'','Basic '+btoa('teacher:'+env.TRIAL_PASSWORD)))
    return new Response('Sign in as teacher',{status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="YCK2 trial - teacher"'}})
  if(reading&&url.pathname==='/teacher'){
    const page=await env.ASSETS.fetch(new Request(url.origin+'/'))
@@ -43,7 +59,20 @@ export default {async fetch(req,env){
  }
  let input
  try{input=JSON.parse(body)}catch{return send(400,{})}
- if(url.pathname==='/api/draft')return await draft(input,env,send)
+ if(isDraft){
+   const ip=req.headers.get('CF-Connecting-IP')
+   if(!ip||!env.DRAFT_QUOTA)return send(503,{error:'unavailable'})
+   let remaining
+   return await draft(input,env,(status,data)=>send(status,{...data,remaining}),async()=>{
+     const quota=env.DRAFT_QUOTA
+     const id=quota.idFromName(ip)
+     const response=await quota.get(id).fetch('https://quota.internal/')
+     if(response.status===429)return false
+     if(!response.ok)throw Error('quota')
+     remaining=(await response.json()).remaining
+     return true
+   })
+ }
  return await translate(input,config,async()=> (await env.TRIAL_LIMIT.limit({key:'teacher'})).success,send)
  }catch{return send(502,{})}
 }}

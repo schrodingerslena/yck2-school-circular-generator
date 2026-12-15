@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile,readdir} from 'node:fs/promises'
-import worker from './worker.mjs'
+import worker,{DraftQuota} from './worker.mjs'
 
 const origin='https://trial.invalid'
 const env={TRIAL_PASSWORD:crypto.randomUUID(),QWEN_WORKSPACE:'ws-example',DASHSCOPE_API_KEY:'sk-'+crypto.randomUUID(),
@@ -81,7 +81,7 @@ test('Singapore fallback is DNS-only and does not follow redirects or expose dia
  assert.equal(count,2)
 })
 
-test('drafting requires authentication, limits input and returns only reviewed fields',async()=>{
+test('drafting requires quota, limits input and returns only reviewed fields',async()=>{
  const data={language:'zh-HK',style:'notice',title:'頒獎典禮',purpose:'陪同同學出席',target:'中一',action:''}
  let calls=0
  const AI={run:async(model,options)=>{
@@ -89,14 +89,23 @@ test('drafting requires authentication, limits input and returns only reviewed f
    assert.ok(!JSON.stringify(options).includes('unrelated'))
    return {response:'{"opening":"本校將安排中一同學出席頒獎典禮。","closing":"請鼓勵孩子分享見聞。"}'}
  }}
- const request=(patch={},authorization=auth,bindings={AI})=>worker.fetch(new Request(origin+'/api/draft',{method:'POST',headers:{origin,authorization,'Content-Type':'application/json'},body:JSON.stringify({...data,...patch})}),{...env,...bindings})
- assert.equal((await request({},'')).status,401)
+ let record
+ const counter=new DraftQuota({blockConcurrencyWhile:fn=>fn(),storage:{get:async()=>record,put:async(k,v)=>{record=v}}})
+ const DRAFT_QUOTA={idFromName:x=>x,get:()=>counter}
+ const request=(patch={},authorization=auth,bindings={AI})=>worker.fetch(new Request(origin+'/api/draft',{method:'POST',headers:{origin,authorization,'CF-Connecting-IP':'192.0.2.1','Content-Type':'application/json'},body:JSON.stringify({...data,...patch})}),{...env,DRAFT_QUOTA,...bindings})
+ assert.equal((await request({},'',{AI,DRAFT_QUOTA:null})).status,503)
  assert.equal((await request({purpose:'學號 12'})).status,422)
  assert.equal((await request({purpose:''})).status,400)
  assert.equal((await request({},auth,{AI,TRIAL_LIMIT:{limit:async()=>({success:false})}})).status,429)
  assert.equal(calls,0)
  assert.equal((await (await request({extra:'unrelated'})).json()).closing,'請鼓勵孩子分享見聞。')
  assert.equal((await request({},auth,{AI:{run:async()=>({response:'bad'})}})).status,502)
+ for(let n=7;n>=0;n--)assert.equal((await (await request({},'')).json()).remaining,n)
+ const before=calls
+ assert.equal((await request({},'')).status,429)
+ assert.equal(calls,before)
+ record.day--
+ assert.equal((await (await request({},'')).json()).remaining,9)
 })
 
 test('anonymous trial and authenticated editor are separate',async()=>{

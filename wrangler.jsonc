@@ -1,6 +1,8 @@
 {
   "name":"yck2-circular-trial",
   "ai":{"binding":"AI"},
+  "durable_objects":{"bindings":[{"name":"DRAFT_QUOTA","class_name":"DraftQuota"}]},
+  "migrations":[{"tag":"draft-v1","new_sqlite_classes":["DraftQuota"]}],
   "main":"worker.mjs",
   "compatibility_date":"2026-05-01",
   "workers_dev":true,
