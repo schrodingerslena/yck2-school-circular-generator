@@ -11,16 +11,26 @@ export default {async fetch(req,env){
  const url=new URL(req.url)
  const headers={'Cache-Control':'private, no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'}
  const send=(status,data)=>Response.json(data,{status,headers})
+ const reading=req.method==='GET'||req.method==='HEAD'
+ const publicFiles=['/','/index.html','/glossary.js','/docx.js','/word.js','/docx-license.txt','/favicon.ico']
+ if(reading&&publicFiles.includes(url.pathname)){
+   const res=await env.ASSETS.fetch(req)
+   const out=new Response(res.body,res)
+   for(const [name,value] of Object.entries(headers))out.headers.set(name,value)
+   out.headers.set('X-Robots-Tag','noindex, nofollow')
+   return out
+ }
+ if(!['/teacher','/api/draft','/api/translate'].includes(url.pathname))return send(404,{})
  const config=settings(env)
  if(!config||!env.TRIAL_LIMIT||!/^[!-~]{16,128}$/.test(env.TRIAL_PASSWORD||''))
    return new Response('請檢查三項密鑰設定。Check all three Worker secrets.',{status:503,headers})
  if(!await matches(req.headers.get('Authorization')||'','Basic '+btoa('teacher:'+env.TRIAL_PASSWORD)))
    return new Response('Sign in as teacher',{status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="YCK2 trial - teacher"'}})
- if(req.method==='GET'||req.method==='HEAD'){
-   const res=await env.ASSETS.fetch(req)
-   const out=new Response(res.body,res)
-   for(const [name,value] of Object.entries(headers))out.headers.set(name,value)
-   return out
+ if(reading&&url.pathname==='/teacher'){
+   const page=await env.ASSETS.fetch(new Request(url.origin+'/'))
+   if(!page.ok)return send(503,{})
+   const html=(await page.text()).replace('data-qwen="off"','data-qwen="ready"').replace('id=provider hidden onchange','id=provider onchange').replace('value=qwen hidden disabled','value=qwen')
+   return new Response(req.method==='HEAD'?null:html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}})
  }
  if(!['/api/translate','/api/draft'].includes(url.pathname)||req.method!=='POST')return send(404,{})
  if(req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return send(403,{})

@@ -7,7 +7,7 @@ const origin='https://trial.invalid'
 const env={TRIAL_PASSWORD:crypto.randomUUID(),QWEN_WORKSPACE:'ws-example',DASHSCOPE_API_KEY:'sk-'+crypto.randomUUID(),
  TRIAL_LIMIT:{limit:async()=>({success:true})},ASSETS:{fetch:async()=>new Response('editor')}}
 const auth='Basic '+btoa('teacher:'+env.TRIAL_PASSWORD)
-const get=(authorization='',bindings=env)=>worker.fetch(new Request(origin,{headers:{authorization}}),bindings)
+const get=(authorization='',bindings=env)=>worker.fetch(new Request(origin+"/teacher",{headers:{authorization}}),bindings)
 const post=(text,source=0,headers={},bindings=env)=>worker.fetch(new Request(origin+'/api/translate',{
  method:'POST',headers:{authorization:auth,origin,'Content-Type':'application/json',...headers},body:JSON.stringify({text,source})}),bindings)
 let calls=[]
@@ -57,7 +57,7 @@ test('reject changed numbers, missing placeholders and wrong school venue',async
 })
 test('static build and Pages remain separate and secret-free',async()=>{
  assert.match(await readFile('index.html','utf8'),/data-qwen="off"/)
- assert.match(await readFile('public/index.html','utf8'),/data-qwen="ready"/)
+ assert.match(await readFile('public/index.html','utf8'),/data-qwen="off"/)
  for(const file of await readdir('public'))assert.doesNotMatch(await readFile('public/'+file,'utf8'),/DASHSCOPE_API_KEY|TRIAL_PASSWORD|sk-ws-[\w.-]{16}/)
 })
 
@@ -97,4 +97,13 @@ test('drafting requires authentication, limits input and returns only reviewed f
  assert.equal(calls,0)
  assert.equal((await (await request({extra:'unrelated'})).json()).closing,'請鼓勵孩子分享見聞。')
  assert.equal((await request({},auth,{AI:{run:async()=>({response:'bad'})}})).status,502)
+})
+
+test('anonymous trial and authenticated editor are separate',async()=>{
+ const bindings={...env,ASSETS:{fetch:async()=>new Response(await readFile('public/index.html','utf8'))}}
+ const page=await worker.fetch(new Request(origin),{ASSETS:bindings.ASSETS})
+ assert.equal(page.status,200)
+ assert.match(await page.text(),/data-qwen="off"/)
+ assert.match(await (await get(auth,bindings)).text(),/data-qwen="ready"/)
+ assert.equal((await post('校務',0,{authorization:''})).status,401)
 })
