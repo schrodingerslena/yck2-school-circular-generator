@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-HK"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>通告工作室 · YCK2</title>
+<!doctype html><html data-qwen="off" lang="zh-HK"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>通告工作室 · YCK2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#20344b;background:#e9eef4;font:14px Arial,"Microsoft JhengHei",sans-serif}header,nav,.row,.tabs{display:flex;align-items:center;gap:10px}header,nav{background:white;border-bottom:1px solid #dae1ea;padding:0 26px;height:70px}header b{font-size:19px}header svg{background:#245aca;border-radius:11px;padding:8px}small{color:#68788e}button,input,select,textarea{color:inherit;background:white;border:1px solid #d7dfea;border-radius:8px;font:inherit;padding:10px;min-width:0}button,select{cursor:pointer}button{font-weight:bold}button:hover{background:#edf3ff}button.main{background:#2159cf;color:white;border:1px solid #2159cf;padding:10px 18px}button.main:hover{background:#1645a7}.push{margin-left:auto}.tag{color:#2057bc;background:#edf4ff;padding:5px 9px;border-radius:5px;font-size:12px}
 main{display:grid;grid-template-columns:clamp(370px,33vw,480px) 1fr;height:calc(100dvh - 70px)}aside,section{overflow:auto}aside{background:white;padding:22px 24px;border-right:1px solid #d8e0ea}h2{font-size:17px;margin:0 0 14px}h3{font-size:15px;margin:22px 0 10px;border-top:1px solid #e4e9f1;padding-top:18px}label{display:block;font-size:13px;font-weight:bold;margin-top:13px;flex:1;min-width:0}input,textarea,select{font-weight:400;width:100%;margin-top:6px;font-size:14px}textarea{line-height:1.65;resize:vertical}input:focus,textarea:focus{outline:2px solid #97beff}.tabs{background:#eff3f8;border-radius:9px;padding:4px;gap:3px}.tabs button{flex:1;border:0;padding:7px 13px;background:none;white-space:nowrap;color:#607087}.tabs .on{background:white;color:#1d58c8;box-shadow:0 1px 4px #263b6120}nav{height:58px;position:sticky;top:0;z-index:2;background:#f8fafc}nav button{padding:6px 10px}#paper{margin:22px auto;width:794px}.sheet{background:white;width:794px;min-height:1122px;padding:42px 72px;box-shadow:0 3px 18px #24385421;color:#141414;margin-bottom:20px;font:16px/1.58 'Times New Roman','PMingLiU','新細明體',serif;overflow-wrap:anywhere}.sheet img{width:500px;height:110px;display:block;margin-bottom:15px}.sheet p{margin:12px 0;white-space:pre-wrap}.r{text-align:right}.c{text-align:center}table{border-collapse:collapse;width:100%;font-size:15px}td{border:1px solid #555;padding:5px 9px;white-space:pre-wrap}td:first-child{width:25%}footer{text-align:center;margin:16px auto;width:255px;border:1px solid;padding:1px;font-size:13px}.slip{border-top:1px dashed;padding-top:8px;break-inside:avoid}.sheet>.slip:first-child{border:none}.hint{padding:12px;background:#f1f6ff;line-height:1.65;color:#3c5f91;border-radius:9px;margin:12px 0}#notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#142e50;color:white;padding:13px 20px;border-radius:10px;z-index:6}#notice:empty,[hidden]{display:none!important}#mobile{display:none}
@@ -13,9 +13,26 @@ details{border-top:1px solid #dbe2ec;padding:14px 0}summary{cursor:pointer;font-
 <main><aside><div class=row><h2>編輯通告</h2><button class=push onclick="start()">＋ 新通告</button></div>
 <div hidden class=tabs><button id=form onclick="mode(0)">自行輸入</button><button id=ai onclick="mode(1)">✦ 智能示範</button></div>
 <div id=demo hidden><div class=hint>本機規則示範，未連接 AI。請逐行填寫欄位，英文文字請另行核對。</div><textarea id=promptText rows=8 placeholder="標題：&#10;英文標題：&#10;日期：&#10;地點：&#10;英文地點：&#10;集合：&#10;解散：&#10;費用："></textarea><button class=main onclick="parseDemo()">套用至新通告</button></div>
-<div id=editor></div><div id=bi class=hint><div class=row><button id=makeBoth class=main onclick="generateDraft()">生成雙語</button><button onclick="exportBoth()">雙語 Word</button></div><div id=translationState role=status></div></div><p><small>草稿只保留在此瀏覽器，請勿輸入學生個人資料。</small></p><button onclick="restore()">開啟已儲存草稿</button></aside>
+<div id=editor></div><div id=bi class=hint><details><summary id=termsHeading></summary><input id=filterTerms oninput="showTerms()"><div id=termRows style="max-height:240px;overflow:auto"></div></details><select id=provider onchange="providerInfo()"><option value=local></option><option value=qwen>Qwen-MT Plus</option></select><p id=providerStatus></p><div class=row><button id=makeBoth class=main onclick="generateDraft()">生成雙語</button><button onclick="exportBoth()">雙語 Word</button></div><div id=translationState role=status></div></div><p><small>草稿只保留在此瀏覽器，請勿輸入學生個人資料。</small></p><button onclick="restore()">開啟已儲存草稿</button></aside>
 <section><nav><b>文件預覽</b><div class=tabs><button id=zh onclick="language(0)">中文</button><button id=en onclick="language(1)">English</button></div><small class=push id=count></small><button onclick="scale(-.1)">−</button><span id=zoom></span><button onclick="scale(.1)">＋</button></nav><div id=paper></div></section></main><div id=notice></div>
-<script>
+<script src="glossary.js"></script><script>
+function showTerms(){
+ const q=$('filterTerms').value.trim().toLowerCase()
+ $('termRows').innerHTML=schoolTerms.filter(t=>t.join(' ').toLowerCase().includes(q)).map(t=>'<div style="border-bottom:1px solid #c9d5e6;padding:6px 0"><b>'+esc(t[1])+'</b><br>'+esc(t[2])+'</div>').join('')
+}
+function providerInfo(){
+ const ready=document.documentElement.dataset.qwen==='ready'
+ const cloud=$('provider').value==='qwen'
+ $('providerStatus').textContent=cloud?(ready?L('試用版會把待譯文字傳送至阿里雲新加坡端點。請勿輸入個人資料。','Trial sends text to Alibaba Cloud’s Singapore endpoint. Use non-personal data only.'):L('尚未連接。請按 GitHub 的 QWEN.md 啟動本機試用伺服器，或改選本機翻譯。','Not connected. Follow QWEN.md to start the trial server, or use local translation.')):L('優先套用校本詞庫。','School terminology is applied first.')
+ $('translationState').hidden=cloud&&!ready
+ $('makeBoth').disabled=$('provider').disabled||(cloud&&!ready)
+}
+async function qwenText(text,source){
+ const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,source})})
+ if(!r.ok)throw Error(String(r.status))
+ return (await r.json()).translation
+}
+
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),L=(a,b)=>lang?b:a
 let lang=0,d,ratio=0,timer,dirty=false
 function tell(s){if(lang)s=({'匯出失敗，請重新載入或選擇列印 / PDF':'Export failed. Reload or choose Print / PDF.'})[s]||s;$('notice').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',3300)}
@@ -82,6 +99,10 @@ function localiseShell(){
 const activityLabels=[['venue','地點','Venue'],['target','對象','Participants'],['dates','日期','Date'],['assembly','集合時間及地點','Assembly'],['dismissal','解散時間及地點','Dismissal'],['travel','交通','Transportation'],['teacher','負責老師','Teachers-in-charge'],['fee','費用','Fee'],['remarks','備註','Remarks']]
 function render(){
 localiseShell()
+$('termsHeading').textContent=L('校本翻譯詞庫','School glossary')+' ('+schoolTerms.length+')'
+$('filterTerms').placeholder=L('搜尋中英文詞彙','Search Chinese or English')
+$('provider').options[0].textContent=L('本機翻譯','Local translation')
+showTerms();providerInfo()
 d.stops??=[];d.purpose??=['',''];d.eventDate??='';d.multi??=!!d.dates?.some(Boolean);d.outing??=0;d.returnTo??=d.recipient?.some(Boolean)?2:0
 $('makeBoth').textContent=L('生成英文通告',d.title[0]&&!d.title[1]?'Generate from Chinese':'Translate to Chinese')
 $('translationState').textContent=globalThis.Translator?.create?L('填寫一種語言後按翻譯按鈕。首次使用可能下載語言包。','Enter text in one language, then translate. A language pack may download on first use.'):L('中譯英可下載本機模型，首次使用建議連接 Wi-Fi。','Chinese to English supports a local model. English to Chinese requires built-in translation.')
@@ -229,12 +250,18 @@ async function makeBilingual(source=lang){
  if(button.disabled)return
  if(!pairs.length){msg.textContent=L('請先輸入通告內容。','Enter circular text first.');return}
  if(pairs.some(p=>p.arr[p.to]?.trim())&&!confirm(L('另一語言已有內容，是否取代對應欄位？','Replace existing text in the other language?')))return
+ const cloud=$('provider').value==='qwen'
+ if(cloud&&!confirm(L('確認將本次待譯文字傳送至阿里雲新加坡端點？可能產生費用。請先移除個人資料。','Send translation text to Alibaba Cloud’s Singapore endpoint? Charges may apply. Remove personal data first.')))return
  button.disabled=true
+ $('provider').disabled=true
  let engine,usingModel=false
  function status(){msg.textContent=L('正在準備翻譯，首次使用可能需下載語言包。','Preparing translation. A language pack may be downloaded.')}
  try{
   status()
-  if(globalThis.Translator?.create){
+  const exact=pairs.every(p=>p.text.split(/[\n\t|｜]/).every(t=>!t.trim()||termMatch(t,source)||!/[a-zA-Z\u3400-\u9fff]/.test(t)))
+  if(cloud)engine={translate:text=>qwenText(text,source)}
+  else if(exact)engine={translate:text=>Promise.resolve(text)}
+  else if(globalThis.Translator?.create){
    for(const code of source?['zh-Hant']:['zh-Hant','zh']){
     try{engine=await globalThis.Translator.create({sourceLanguage:source?'en':code,targetLanguage:source?code:'en'});break}catch{}
    }
@@ -247,12 +274,14 @@ async function makeBilingual(source=lang){
    for(const line of p.text.split('\n')){
     const parts=line.split(/([\t|｜])/),out=[]
     for(const part of parts){
+     const match=termMatch(part,source)
+     if(match){out.push(match);continue}
      if(!(source?/[a-z]/i:/[\u3400-\u9fff]/).test(part)){out.push(part);continue}
      msg.textContent=L('正在翻譯 ','Translating ')+(results.length+1)+' / '+pairs.length
      if(!memo.has(part)){
       let value
       try{value=await engine.translate(part);if(!value?.trim()||(!source&&value.trim()===part.trim()))throw Error('empty')}
-      catch(e){if(source||usingModel)throw e;engine.destroy?.();usingModel=true;engine=offlineEngine(msg);value=await engine.translate(part)}
+      catch(e){if(cloud||source||usingModel)throw e;engine.destroy?.();usingModel=true;engine=offlineEngine(msg);value=await engine.translate(part)}
       memo.set(part,value.trim())
      }
      out.push(memo.get(part))
@@ -268,8 +297,9 @@ async function makeBilingual(source=lang){
   return true
  }catch(e){
   msg.textContent=e.message==='changed'?L('內容已修改，請重新翻譯。','Content changed. Please retry.'):e.message==='cancel'?L('已取消下載，原稿保留。','Download cancelled. Original retained.'):source?L('請使用支援英譯中的電腦版 Chrome。','Use desktop Chrome with English to Chinese translation support.'):e.message==='incomplete'?L('部分文字未能完整翻譯，請分段後重試。','Incomplete translation. Try shorter paragraphs.'):L('翻譯模型無法載入或執行。請檢查網絡、記憶體或改用電腦版 Chrome。原稿已保留。','Model failed. Check network and memory or try desktop Chrome. Original retained.')
+  if(cloud&&e.message!=='changed')msg.textContent=L('Qwen 未完成翻譯，原稿保留。請檢查工作空間、金鑰及額度。','Qwen translation failed. Check workspace, credentials and quota. Draft retained.')+' ('+e.message+')'
   tell(msg.textContent)
- }finally{button.disabled=false;engine?.destroy?.()}
+ }finally{$('provider').disabled=false;button.disabled=false;engine?.destroy?.()}
 }
 function language(i){
 if(lang!==i){
