@@ -11,7 +11,7 @@ details{border-top:1px solid #dbe2ec;padding:14px 0}summary{cursor:pointer;font-
 <main><aside><div class=row><h2>編輯通告</h2><button class=push onclick="start()">＋ 新通告</button></div>
 <div class=tabs><button id=form onclick="mode(0)">自行輸入</button><button id=ai onclick="mode(1)">✦ 智能示範</button></div>
 <div id=demo hidden><div class=hint>本機規則示範，未連接 AI。請逐行填寫欄位，英文文字請另行核對。</div><textarea id=promptText rows=8 placeholder="標題：&#10;英文標題：&#10;日期：&#10;地點：&#10;英文地點：&#10;集合：&#10;解散：&#10;費用："></textarea><button class=main onclick="parseDemo()">套用至新通告</button></div>
-<div id=bi class=hint><div class=row><button id=makeBoth class=main onclick="makeBilingual()">生成雙語</button><button onclick="word(true)">雙語 Word</button></div><div id=translationState role=status></div></div><div id=editor></div><p><small>草稿只保留在此瀏覽器，請勿輸入學生個人資料。</small></p><button onclick="restore()">開啟已儲存草稿</button></aside>
+<div id=bi class=hint><div class=row><button id=makeBoth class=main onclick="generateDraft()">生成雙語</button><button onclick="exportBoth()">雙語 Word</button></div><div id=translationState role=status></div></div><div id=editor></div><p><small>草稿只保留在此瀏覽器，請勿輸入學生個人資料。</small></p><button onclick="restore()">開啟已儲存草稿</button></aside>
 <section><nav><b>文件預覽</b><div class=tabs><button id=zh onclick="language(0)">中文</button><button id=en onclick="language(1)">English</button></div><small class=push id=count></small><button onclick="scale(-.1)">−</button><span id=zoom></span><button onclick="scale(.1)">＋</button></nav><div id=paper></div></section></main><div id=notice></div>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),L=(a,b)=>lang?b:a
@@ -79,8 +79,8 @@ function localiseShell(){
 }
 function render(){
 localiseShell()
-$('makeBoth').textContent=L('翻譯成英文','Translate to Chinese')
-$('translationState').textContent=globalThis.Translator?.create?L('填寫一種語言後按翻譯按鈕。首次使用可能下載語言包。','Enter text in one language, then translate. A language pack may download on first use.'):L('自動翻譯需支援本機翻譯的電腦版 Chrome。可手動切換中英文。','Automatic translation requires a compatible desktop Chrome browser. You can edit both languages manually.')
+$('makeBoth').textContent=L('生成英文通告',d.title[0]&&!d.title[1]?'Generate from Chinese':'Translate to Chinese')
+$('translationState').textContent=globalThis.Translator?.create?L('填寫一種語言後按翻譯按鈕。首次使用可能下載語言包。','Enter text in one language, then translate. A language pack may download on first use.'):L('中譯英可下載本機模型，首次使用建議連接 Wi-Fi。','Chinese to English supports a local model. English to Chinese requires built-in translation.')
 
 for(let k of ['teacher','agenda','recipient','items','extra','attachment','assembly','dismissal'])d[k]??=['','']
 d.deadline??='';d.layout??=0;d.contact??=0
@@ -126,39 +126,108 @@ function translationPairs(data,source){
  for(const s of data.sessions)for(const i of [3,6,8])addPair(s,i)
  return pairs
 }
-async function makeBilingual(){
- const button=$('makeBoth'),msg=$('translationState'),source=lang,original=d,snapshot=JSON.stringify(d),pairs=translationPairs(d,source)
- if(!pairs.length){msg.textContent=L('請先在目前語言輸入內容。','Enter text in the current language first.');return}
- if(!globalThis.Translator?.create){msg.textContent=L('此瀏覽器未提供本機翻譯。請在電腦版 Chrome 開啟，或切換語言手動填寫。','Local translation unavailable. Use desktop Chrome or edit both languages manually.');return}
- const existing=pairs.filter(p=>p.arr[p.to]?.trim())
- if(existing.length&&!confirm(L('另一語言已有 '+existing.length+' 個對應欄位。確定以新譯文取代？取消可保留原文。','Replace '+existing.length+' existing fields in the other language with new translations?')))return
- const codes=['zh-Hant','en'],opts={sourceLanguage:codes[source],targetLanguage:codes[1-source]}
- let engine
+let fallbackWorker
+function offlineEngine(msg){
+ if(!fallbackWorker){
+  if(!confirm(L('需要下載本機中譯英模型（約 113 MB，另加運行檔案）。建議使用 Wi-Fi。繼續？','Download the local Chinese-to-English model (about 113 MB plus runtime files)? Wi-Fi recommended.')))throw Error('cancel')
+  const script=`
+    let model
+    onmessage=async({data:text})=>{
+     try{
+      if(!model){
+       const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js')
+       env.allowLocalModels=false
+       env.backends.onnx.wasm.numThreads=1
+       model=await pipeline('translation','Xenova/opus-mt-zh-en',{device:'wasm',dtype:'q8',progress_callback:p=>{
+        if(p.status==='progress')postMessage({progress:Math.round(p.progress),file:p.file})
+       }})
+      }
+      const result=await model(text,{max_new_tokens:384})
+      postMessage({output:result[0].translation_text})
+     }catch(e){postMessage({failed:true})}
+    }`
+  const url=URL.createObjectURL(new Blob([script],{type:'text/javascript'}))
+  try{fallbackWorker=new Worker(url,{type:'module'})}finally{URL.revokeObjectURL(url)}
+ }
+ const w=fallbackWorker
+ function request(text){return new Promise((resolve,reject)=>{
+  let timeout
+  function fail(){clearTimeout(timeout);w.terminate();fallbackWorker=null;reject(Error('model'))}
+  function watch(){clearTimeout(timeout);timeout=setTimeout(fail,180000)}
+  watch();w.onerror=fail
+  w.onmessage=({data})=>{
+   if(data.failed)return fail()
+   if(data.progress!=null){watch();msg.textContent=L('正在載入中譯英模型 ','Loading translation model ')+(data.file.includes('encoder')?'1/2 ':'2/2 ')+data.progress+'%';return}
+   clearTimeout(timeout)
+   if(!data.output?.trim()||/[\u3400-\u9fff]/.test(data.output))return reject(Error('incomplete'))
+   resolve(data.output.trim())
+  }
+  w.postMessage(text)
+ })}
+ return {async translate(line){
+  const out=[]
+  for(const part of line.match(/[^。！？；]{1,160}[。！？；]?|[。！？；]/gu)||[]){
+    if(!part.trim())continue
+    out.push(/[\u3400-\u9fff]/.test(part)?await request(part):part)
+  }
+  return out.join(' ')
+ }}
+}
+function generateDraft(){return makeBilingual(lang===1&&d.title[0]&&!d.title[1]?0:lang)}
+async function exportBoth(){
+ if(!d.title[1].trim()||!d.body[1].trim()){
+  if(!d.title[0].trim()||!d.body[0].trim())return tell(L('請先填寫中文標題和正文。','Complete the title and main text first.'))
+  if(!await makeBilingual(0))return
+ }
+ return word(true)
+}
+async function makeBilingual(source=lang){
+ const button=$('makeBoth'),msg=$('translationState'),original=d,snapshot=JSON.stringify(d),pairs=translationPairs(d,source)
+ if(button.disabled)return
+ if(!pairs.length){msg.textContent=L('請先輸入通告內容。','Enter circular text first.');return}
+ if(pairs.some(p=>p.arr[p.to]?.trim())&&!confirm(L('另一語言已有內容，是否取代對應欄位？','Replace existing text in the other language?')))return
  button.disabled=true
+ let engine,usingModel=false
+ function status(){msg.textContent=L('正在準備翻譯，首次使用可能需下載語言包。','Preparing translation. A language pack may be downloaded.')}
  try{
-  msg.textContent=L('正在準備本機翻譯，首次使用可能需要下載語言包。','Preparing translation. A language pack may be downloaded.')
-  engine=await globalThis.Translator.create(opts)
-  const results=[]
+  status()
+  if(globalThis.Translator?.create){
+   for(const code of source?['zh-Hant']:['zh-Hant','zh']){
+    try{engine=await globalThis.Translator.create({sourceLanguage:source?'en':code,targetLanguage:source?code:'en'});break}catch{}
+   }
+  }
+  if(!engine&&source)throw Error('unsupported')
+  if(!engine){usingModel=true;engine=offlineEngine(msg)}
+  const results=[],memo=new Map()
   for(const p of pairs){
-   msg.textContent=L('正在翻譯 ','Translating ')+(results.length+1)+' / '+pairs.length
    const lines=[]
    for(const line of p.text.split('\n')){
-    if(!line.trim()){lines.push('');continue}
-    const split=line.includes('\t')?'\t':line.includes('|')?'|':line.includes('｜')?'｜':null
-    const translated=split?(await Promise.all(line.split(split).map(v=>v.trim()?engine.translate(v):''))).join(split):await engine.translate(line)
-    if(!translated?.trim())throw Error('empty')
-    lines.push(translated.trim())
+    const parts=line.split(/([\t|｜])/),out=[]
+    for(const part of parts){
+     if(!(source?/[a-z]/i:/[\u3400-\u9fff]/).test(part)){out.push(part);continue}
+     msg.textContent=L('正在翻譯 ','Translating ')+(results.length+1)+' / '+pairs.length
+     if(!memo.has(part)){
+      let value
+      try{value=await engine.translate(part);if(!value?.trim()||(!source&&value.trim()===part.trim()))throw Error('empty')}
+      catch(e){if(source||usingModel)throw e;engine.destroy?.();usingModel=true;engine=offlineEngine(msg);value=await engine.translate(part)}
+      memo.set(part,value.trim())
+     }
+     out.push(memo.get(part))
+    }
+    lines.push(out.join(''))
    }
    results.push(lines.join('\n'))
   }
-  if(d!==original||snapshot!==JSON.stringify(d)){msg.textContent=L('資料已更改，未套用譯文。請重新產生。','Content changed. Please translate again.');return}
+  if(d!==original||snapshot!==JSON.stringify(d))throw Error('changed')
   pairs.forEach((p,i)=>p.arr[p.to]=results[i])
   language(1-source);change()
-  msg.textContent=L('雙語草稿已生成。請核對姓名、地點及內容。修改原文後請重新生成。','Draft translated. Check names, places and details. Translate again after editing the source.')
- }catch{msg.textContent=L('本機翻譯未完成，原文已保留。請檢查電腦版 Chrome 的語言包及網絡連線。','Translation failed. Original retained. Check the language pack and connection.')}
- finally{button.disabled=false;engine?.destroy?.()}
+  msg.textContent=L('已生成中文稿，請核對人名、地點及日期。','English draft ready. Check names, venues and dates.')
+  return true
+ }catch(e){
+  msg.textContent=e.message==='changed'?L('內容已修改，請重新翻譯。','Content changed. Please retry.'):e.message==='cancel'?L('已取消下載，原稿保留。','Download cancelled. Original retained.'):source?L('請使用支援英譯中的電腦版 Chrome。','Use desktop Chrome with English to Chinese translation support.'):e.message==='incomplete'?L('部分文字未能完整翻譯，請分段後重試。','Incomplete translation. Try shorter paragraphs.'):L('翻譯模型無法載入或執行。請檢查網絡、記憶體或改用電腦版 Chrome。原稿已保留。','Model failed. Check network and memory or try desktop Chrome. Original retained.')
+  tell(msg.textContent)
+ }finally{button.disabled=false;engine?.destroy?.()}
 }
-
 function language(i){
 if(lang!==i){
 const fields=['標題','英文標題','日期','地點','英文地點','集合','解散','費用']
