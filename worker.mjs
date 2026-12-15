@@ -1,6 +1,7 @@
 import {draft} from './draft.mjs'
 import {settings,translate} from './qwen.mjs'
 
+const DAILY_LIMIT=100
 export class DraftQuota {
  constructor(state){this.state=state}
  async fetch(){
@@ -9,9 +10,9 @@ export class DraftQuota {
    const day=Math.floor((Date.now()+8*3600000)/86400000)
    const record=await storage.get('usage')
    const count=record?.day===day?record.count:0
-   if(count>=10)return new Response(null,{status:429})
+   if(count>=DAILY_LIMIT)return new Response(null,{status:429})
    await storage.put('usage',{day,count:count+1})
-   return Response.json({remaining:9-count})
+   return Response.json({remaining:DAILY_LIMIT-count-1})
   })
  }
 }

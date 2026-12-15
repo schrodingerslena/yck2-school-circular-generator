@@ -100,12 +100,12 @@ test('drafting requires quota, limits input and returns only reviewed fields',as
  assert.equal(calls,0)
  assert.equal((await (await request({extra:'unrelated'})).json()).closing,'請鼓勵孩子分享見聞。')
  assert.equal((await request({},auth,{AI:{run:async()=>({response:'bad'})}})).status,502)
- for(let n=7;n>=0;n--)assert.equal((await (await request({},'')).json()).remaining,n)
+ for(let n=97;n>=0;n--)assert.equal((await (await request({},'')).json()).remaining,n)
  const before=calls
  assert.equal((await request({},'')).status,429)
  assert.equal(calls,before)
  record.day--
- assert.equal((await (await request({},'')).json()).remaining,9)
+ assert.equal((await (await request({},'')).json()).remaining,99)
 })
 
 test('anonymous trial and authenticated editor are separate',async()=>{
