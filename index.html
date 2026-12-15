@@ -25,12 +25,15 @@ function providerInfo(){
  const cloud=$('provider').value==='qwen'
  $('providerStatus').textContent=cloud?(ready?L('試用版會把待譯文字傳送至阿里雲新加坡端點。請勿輸入個人資料。','Trial sends text to Alibaba Cloud’s Singapore endpoint. Use non-personal data only.'):L('尚未連接。請按 GitHub 的 QWEN.md 啟動本機試用伺服器，或改選本機翻譯。','Not connected. Follow QWEN.md to start the trial server, or use local translation.')):L('優先套用校本詞庫。','School terminology is applied first.')
  $('translationState').hidden=cloud&&!ready
+ $('translationState').textContent=''
  $('makeBoth').disabled=$('provider').disabled||(cloud&&!ready)
 }
 async function qwenText(text,source){
+ if(document.documentElement.dataset.qwen!=='ready')throw Error('offline')
  const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,source})})
- if(!r.ok)throw Error(String(r.status))
- return (await r.json()).translation
+ const result=await r.json().catch(()=>({}))
+ if(!r.ok||!result.translation)throw Error(result.error||String(r.status))
+ return result.translation
 }
 
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),L=(a,b)=>lang?b:a
@@ -105,7 +108,7 @@ $('provider').options[0].textContent=L('本機翻譯','Local translation')
 showTerms();providerInfo()
 d.stops??=[];d.purpose??=['',''];d.eventDate??='';d.multi??=!!d.dates?.some(Boolean);d.outing??=0;d.returnTo??=d.recipient?.some(Boolean)?2:0
 $('makeBoth').textContent=L('生成英文通告',d.title[0]&&!d.title[1]?'Generate from Chinese':'Translate to Chinese')
-$('translationState').textContent=globalThis.Translator?.create?L('填寫一種語言後按翻譯按鈕。首次使用可能下載語言包。','Enter text in one language, then translate. A language pack may download on first use.'):L('中譯英可下載本機模型，首次使用建議連接 Wi-Fi。','Chinese to English supports a local model. English to Chinese requires built-in translation.')
+if($('provider').value==='local')$('translationState').textContent=globalThis.Translator?.create?L('填寫一種語言後按翻譯按鈕。首次使用可能下載語言包。','Enter text in one language, then translate. A language pack may download on first use.'):L('中譯英可下載本機模型，首次使用建議連接 Wi-Fi。','Chinese to English supports a local model. English to Chinese requires built-in translation.')
 
 for(let k of ['teacher','agenda','recipient','items','extra','attachment','assembly','dismissal'])d[k]??=['','']
 d.deadline??='';d.layout??=0;d.contact??=0
@@ -182,9 +185,10 @@ function customGrid(t){
  return '<p class=sub>'+esc(t.heading[lang])+'</p><table class=grid>'+rows.map(r=>'<tr>'+Array.from({length:cols},(_,i)=>'<td>'+esc(r[i])+'</td>').join('')+'</tr>').join('')+'</table>'
 }
 function toggleEditorLanguage(){language(lang===1?0:1)}
-function translationPairs(data,source){
+function translationPairs(data,source,cloud=false){
  const pairs=[]
  function addPair(arr,offset){
+  if(cloud&&[data.teacher,data.signature,data.recipient,data.enquiry].includes(arr))return
   if(activityLabels.some(([k])=>data[k]===arr&&!data.include[k]))return
   const from=offset+source,to=offset+1-source
   if(arr[from]?.trim())pairs.push({arr,to,text:arr[from]})
@@ -246,16 +250,16 @@ function offlineEngine(msg){
 function generateDraft(){return makeBilingual(lang===1&&d.title[0]&&!d.title[1]?0:lang)}
 function exportBoth(){return word(true)}
 async function makeBilingual(source=lang){
- const button=$('makeBoth'),msg=$('translationState'),original=d,snapshot=JSON.stringify(d),pairs=translationPairs(d,source)
+ const button=$('makeBoth'),msg=$('translationState'),original=d,snapshot=JSON.stringify(d),pairs=translationPairs(d,source,$('provider').value==='qwen')
  if(button.disabled)return
  if(!pairs.length){msg.textContent=L('請先輸入通告內容。','Enter circular text first.');return}
  if(pairs.some(p=>p.arr[p.to]?.trim())&&!confirm(L('另一語言已有內容，是否取代對應欄位？','Replace existing text in the other language?')))return
  const cloud=$('provider').value==='qwen'
- if(cloud&&!confirm(L('確認將本次待譯文字傳送至阿里雲新加坡端點？可能產生費用。請先移除個人資料。','Send translation text to Alibaba Cloud’s Singapore endpoint? Charges may apply. Remove personal data first.')))return
+ if(cloud&&!confirm(L('確認將本次待譯文字傳送至阿里雲新加坡端點？可能產生費用。只限虛構資料。負責老師、署名、回條收件人及查詢欄請自行填寫雙語。','Send translation text to Alibaba Cloud’s Singapore endpoint? Charges may apply. Use fictional data only. Complete teacher, sign-off, return recipient and enquiry fields manually in both languages.')))return
  button.disabled=true
  $('provider').disabled=true
  let engine,usingModel=false
- function status(){msg.textContent=L('正在準備翻譯，首次使用可能需下載語言包。','Preparing translation. A language pack may be downloaded.')}
+ function status(){msg.textContent=cloud?L('正在準備 Qwen 翻譯。','Preparing Qwen translation.'):L('正在準備翻譯，首次使用可能需下載語言包。','Preparing translation. A language pack may be downloaded.')}
  try{
   status()
   const exact=pairs.every(p=>p.text.split(/[\n\t|｜]/).every(t=>!t.trim()||termMatch(t,source)||!/[a-zA-Z\u3400-\u9fff]/.test(t)))
@@ -298,6 +302,15 @@ async function makeBilingual(source=lang){
  }catch(e){
   msg.textContent=e.message==='changed'?L('內容已修改，請重新翻譯。','Content changed. Please retry.'):e.message==='cancel'?L('已取消下載，原稿保留。','Download cancelled. Original retained.'):source?L('請使用支援英譯中的電腦版 Chrome。','Use desktop Chrome with English to Chinese translation support.'):e.message==='incomplete'?L('部分文字未能完整翻譯，請分段後重試。','Incomplete translation. Try shorter paragraphs.'):L('翻譯模型無法載入或執行。請檢查網絡、記憶體或改用電腦版 Chrome。原稿已保留。','Model failed. Check network and memory or try desktop Chrome. Original retained.')
   if(cloud&&e.message!=='changed')msg.textContent=L('Qwen 未完成翻譯，原稿保留。請檢查工作空間、金鑰及額度。','Qwen translation failed. Check workspace, credentials and quota. Draft retained.')+' ('+e.message+')'
+  if(cloud){
+   const reason={
+    '429':L('請求過多或額度不足，請稍後再試。','Rate or quota limit reached. Try again later.'),
+    '413':L('每段最多 2,000 字元，請分段。','Split the text into sections of up to 2,000 characters.'),
+    'private':L('偵測到疑似個人資料或密鑰，請移除。','Remove possible personal data or credentials.'),
+    'check':L('譯文的數字、地點或語言未通過核對，請分段重試。','Numbers, venue or language could not be verified. Try shorter sections.')
+   }[e.message]
+   if(reason)msg.textContent=reason+L('原稿已保留。',' Draft retained.')
+  }
   tell(msg.textContent)
  }finally{$('provider').disabled=false;button.disabled=false;engine?.destroy?.()}
 }
@@ -345,7 +358,7 @@ a+=d.tables.map(customGrid).join('')
 let to=d.returnTo===2?esc(d.recipient[lang]):d.returnTo?L('班主任','the class teacher'):L('負責老師','the teachers-in-charge'),by=d.deadline?date(d.deadline):''
 let instruction=L('請'+(by?'於'+by+'或之前':'')+'將已簽署的回條交回'+to+'。','Please return the signed reply slip'+(to?' to '+to:'')+(by?' by '+by:'')+'.')
 a+=lines(d.attachment[lang]).map((x,i)=>'<p>'+L('附件 ','Attachment ')+(i+1)+'　'+esc(x)+'</p>').join('')
-a+='<p>'+esc(d.note[lang])+'</p>'+(d.reply?'<p>'+instruction+'</p>':'')+'<p>'+(esc(d.enquiry[lang])||L('如有任何查詢，請致電 2551 8285 與負責老師聯絡。','If you have any inquiries, please contact the teachers-in-charge at 2551 8285.'))+'</p><p class=r>'+(esc(d.signature[lang])||L('賴子軒校長　謹啟','Yours faithfully,\nMr. LAI Tsz-hin\nPrincipal'))+'</p>'+L('<p>'+date(d.date)+'</p>','')+'<footer>'+L('謙遜　　服務　　仁愛','Humility · Service · Love')+'</footer>'
+a+='<p>'+esc(d.note[lang])+'</p>'+(d.reply?'<p>'+instruction+'</p>':'')+'<p>'+(esc(d.enquiry[lang])||L('如有任何查詢，請致電 25518285 與負責老師聯絡。','If you have any inquiries, please contact the teachers-in-charge at 25518285.'))+'</p><p class=r>'+(esc(d.signature[lang])||L('賴子軒校長　謹啟','Yours faithfully,\nMr. LAI Tsz-hin\nPrincipal'))+'</p>'+L('<p>'+date(d.date)+'</p>','')+'<footer>'+L('謙遜　　服務　　仁愛','Humility · Service · Love')+'</footer>'
 let options=d.reply===4?L('\n□ 本人同意敝子女參加上述活動。\n□ 本人不同意敝子女參加上述活動。','\n□ I consent to my child participating in the activity.\n□ I do not consent to my child participating in the activity.'):d.reply===5?L('\n本人同意敝子女參加以下勾選的場次：','\nI consent to my child attending the selected sessions:')+d.sessions.map(s=>'\n□ '+session(s)).join(''):''
 if(dismissal.length>1)options+=L('\n本人同意敝子女的解散方式如下（請選一項）：','\nI agree to the following dismissal arrangement (choose one):')+dismissal.map(x=>'\n□ '+x).join('')
 options+=lines(d.choices[lang]).map(x=>'\n□ '+esc(x)).join('')

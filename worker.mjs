@@ -1,4 +1,4 @@
-import './glossary.js'
+import {settings,translate} from './qwen.mjs'
 
 async function matches(a,b){
  const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
@@ -10,8 +10,8 @@ export default {async fetch(req,env){
  const url=new URL(req.url)
  const headers={'Cache-Control':'private, no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff'}
  const send=(status,data)=>Response.json(data,{status,headers})
- const ws=env.QWEN_WORKSPACE?.trim(),key=env.DASHSCOPE_API_KEY?.trim()
- if(!key||!/^[-a-z0-9]{1,63}$/i.test(ws||'')||!/^[!-~]{16,128}$/.test(env.TRIAL_PASSWORD||''))
+ const config=settings(env)
+ if(!config||!env.TRIAL_LIMIT||!/^[!-~]{16,128}$/.test(env.TRIAL_PASSWORD||''))
    return new Response('請檢查三項密鑰設定。Check all three Worker secrets.',{status:503,headers})
  if(!await matches(req.headers.get('Authorization')||'','Basic '+btoa('teacher:'+env.TRIAL_PASSWORD)))
    return new Response('Sign in as teacher',{status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="YCK2 trial - teacher"'}})
@@ -32,16 +32,6 @@ export default {async fetch(req,env){
  }
  let input
  try{input=JSON.parse(body)}catch{return send(400,{})}
- const {text,source}=input||{}
- if(![0,1].includes(source)||typeof text!=='string'||!text.trim())return send(400,{})
- const hit=termMatch(text,source)
- if(hit)return send(200,{translation:hit})
- const terms=schoolTerms.map(r=>({source:r[source+1],target:r[2-source]})).filter(t=>text.toLowerCase().includes(t.source.toLowerCase())).sort((a,b)=>b.source.length-a.source.length).filter((t,i,a)=>!a.slice(0,i).some(u=>u.source.includes(t.source)))
- const endpoint='https://'+ws+'.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions'
- const result=await fetch(endpoint,{method:'POST',redirect:'error',signal:AbortSignal.timeout(45000),headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'qwen-mt-plus',messages:[{role:'user',content:text}],translation_options:{source_lang:'auto',target_lang:source?'Traditional Chinese':'English',...(terms.length?{terms}:{})}})})
- if(!result.ok)return send(502,{})
- const translation=(await result.json()).choices?.[0]?.message?.content?.trim()
- if(!translation)return send(502,{})
- return send(200,{translation})
+ return await translate(input,config,async()=> (await env.TRIAL_LIMIT.limit({key:'teacher'})).success,send)
  }catch{return send(502,{})}
 }}

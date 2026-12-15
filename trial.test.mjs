@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile,readdir} from 'node:fs/promises'
+import worker from './worker.mjs'
+
+const origin='https://trial.invalid'
+const env={TRIAL_PASSWORD:crypto.randomUUID(),QWEN_WORKSPACE:'ws-example',DASHSCOPE_API_KEY:'sk-'+crypto.randomUUID(),
+ TRIAL_LIMIT:{limit:async()=>({success:true})},ASSETS:{fetch:async()=>new Response('editor')}}
+const auth='Basic '+btoa('teacher:'+env.TRIAL_PASSWORD)
+const get=(authorization='',bindings=env)=>worker.fetch(new Request(origin,{headers:{authorization}}),bindings)
+const post=(text,source=0,headers={},bindings=env)=>worker.fetch(new Request(origin+'/api/translate',{
+ method:'POST',headers:{authorization:auth,origin,'Content-Type':'application/json',...headers},body:JSON.stringify({text,source})}),bindings)
+let calls=[]
+let reply
+globalThis.fetch=async(url,opts)=>{
+ calls.push({url,...JSON.parse(opts.body)})
+ return Response.json({choices:[{message:{content:reply},finish_reason:'stop'}]})
+}
+
+test('auth, origin and fail-closed configuration',async()=>{
+ assert.equal((await get()).status,401)
+ assert.equal((await get(auth,{})).status,503)
+ assert.equal(await (await get(auth)).text(),'editor')
+ assert.equal((await post('本校',0,{authorization:'bad'})).status,401)
+ assert.equal((await post('本校',0,{origin:'https://other.invalid'})).status,403)
+ assert.equal((await post('本校',0,{},{...env,TRIAL_LIMIT:{limit:async()=>({success:false})}})).status,429)
+ assert.equal((await post('文'.repeat(2001))).status,413)
+ assert.equal((await post('學生姓名：測試')).status,422)
+ assert.equal(calls.length,0)
+})
+test('all exact glossary entries resolve offline in both directions',async()=>{
+ for(const [,zh,en] of schoolTerms){
+  assert.equal((await (await post(zh)).json()).translation,en)
+  assert.equal((await (await post(en,1)).json()).translation,zh)
+ }
+ assert.equal(calls.length,0)
+})
+test('mock Singapore MT requests, school venue and numeric restoration',async()=>{
+ reply='Meet in the School Library on YCKREF1X at YCKREF2X. Fee YCKREF3X. Call YCKREF4X.'
+ const r=await post('請於18/12/2026 YCKREF 到學校圖書館。')
+ assert.equal(r.status,422)
+ const out=await (await post('請於18/12/2026 09:30 到學校圖書館，費用 HK$20，電話 25518285。')).json()
+ assert.equal(out.translation,'Meet in the School Library on 18/12/2026 at 09:30. Fee HK$20. Call 25518285.')
+ const req=calls.at(-1)
+ assert.equal(req.url,'https://ws-example.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/chat/completions')
+ assert.equal(req.model,'qwen-mt-plus')
+ assert.equal(req.translation_options.target_lang,'English')
+ assert.ok(req.translation_options.terms.some(t=>t.target==='School Library'))
+ assert.ok(!req.messages[0].content.includes('25518285'))
+ reply='請於 YCKREF1X 到學校圖書館。'
+ assert.equal((await (await post('Meet at the School Library at 10:00.',1)).json()).translation,'請於 10:00 到學校圖書館。')
+ assert.equal(calls.at(-1).translation_options.target_lang,'Traditional Chinese')
+})
+test('reject changed numbers, missing placeholders and wrong school venue',async()=>{
+ reply='Room 23'
+ for(const line of ['課室 32','集合時間 09:30','請到學校圖書館 23'])assert.equal((await post(line)).status,422)
+})
+test('static build and Pages remain separate and secret-free',async()=>{
+ assert.match(await readFile('index.html','utf8'),/data-qwen="off"/)
+ assert.match(await readFile('public/index.html','utf8'),/data-qwen="ready"/)
+ for(const file of await readdir('public'))assert.doesNotMatch(await readFile('public/'+file,'utf8'),/DASHSCOPE_API_KEY|TRIAL_PASSWORD|sk-ws-[\w.-]{16}/)
+})
