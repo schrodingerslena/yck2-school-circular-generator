@@ -9,7 +9,7 @@ async function word(){
  function addNode(n,keep=false){
  if(n.nodeType===3){if(n.textContent.trim())children.push(para(n.textContent));return}
  if(n.tagName==='IMG')children.push(new Paragraph({children:[new ImageRun({type:'png',data:head,transformation:{width:500,height:110}})]}))
- else if(n.tagName==='TABLE')children.push(new Table({width:{size:9720,type:'dxa'},columnWidths:[2400,7320],rows:Array.from(n.rows,r=>new TableRow({cantSplit:true,children:Array.from(r.cells,(c,i)=>new TableCell({width:{size:i?7320:2400,type:'dxa'},children:[para(c.innerText)]}))}))}))
+ else if(n.tagName==='TABLE'){const widths=n.rows[0].cells.length===4?[2040,1940,1940,3800]:[2400,7320];children.push(new Table({width:{size:9720,type:'dxa'},columnWidths:widths,rows:Array.from(n.rows,r=>new TableRow({cantSplit:true,children:Array.from(r.cells,(c,i)=>new TableCell({width:{size:widths[i],type:'dxa'},children:[para(c.innerText)]}))}))}))}
  else if(n.className==='slip'){children.push(new Paragraph({pageBreakBefore:!n.previousElementSibling,keepNext:true,border:{bottom:{style:'dashed',size:5,color:'666666'}},spacing:{after:100}}));Array.from(n.children).forEach((e,i)=>addNode(e,i<n.children.length-1))}
  else if(n.innerText)children.push(para(n.innerText,n.className==='r'?'right':n.className==='c'||n.tagName==='FOOTER'?'center':'left',!!n.querySelector('b'),keep))
  }
