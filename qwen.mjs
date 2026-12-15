@@ -34,10 +34,21 @@ export async function translate(input,config,allow,send){
  const allowed=await allow().catch(()=>null)
  if(allowed===null)return send(503,{error:'rate-limiter'})
  if(!allowed)return send(429,{})
+ const body=JSON.stringify({model:'qwen-mt-plus',messages:[{role:'user',content}],translation_options:options})
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),45000)
  let result
- try{result=await fetch(config.url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(45000),
-   headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},
-   body:JSON.stringify({model:'qwen-mt-plus',messages:[{role:'user',content}],translation_options:options})})}catch(e){return send(502,{error:e.name==='TimeoutError'?'timeout':'connection'})}
+ try{
+   const request=url=>fetch(url,{method:'POST',redirect:'manual',signal:controller.signal,
+     headers:{Authorization:'Bearer '+config.key,'Content-Type':'application/json'},body})
+   try{result=await request(config.url)}
+   catch(e){
+     // Only retry explicit pre-connection DNS failures at Alibaba's Singapore endpoint.
+     if(controller.signal.aborted||!/DNS|ENOTFOUND|getaddrinfo|resolve host/i.test(e.message))throw e
+     result=await request('https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions')
+   }
+ }catch(e){return send(502,{error:controller.signal.aborted?'timeout':'connection'})}
+ finally{clearTimeout(timer)}
  if(!result.ok)return send(result.status===429?429:502,{error:[401,403].includes(result.status)?'credentials':`upstream-${result.status}`})
  const choice=(await result.json().catch(()=>null))?.choices?.[0]
  let translation=choice?.message?.content?.trim()
