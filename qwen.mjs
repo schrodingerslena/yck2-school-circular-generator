@@ -49,7 +49,13 @@ export async function translate(input,config,allow,send){
    }
  }catch(e){return send(502,{error:controller.signal.aborted?'timeout':'connection'})}
  finally{clearTimeout(timer)}
- if(!result.ok)return send(result.status===429?429:502,{error:[401,403].includes(result.status)?'credentials':`upstream-${result.status}`})
+ if(!result.ok){
+   const fault=await result.json().catch(()=>null)
+   const code=fault?.error?.code||fault?.code
+   const known=['InvalidApiKey','AccessDenied','Arrearage','AccountOverdue','ModelAccessDenied','ModelNotFound','InvalidParameter','FreeTierOnly','AllocationQuota.FreeTierOnly','AccessDenied.Unpurchased','InvalidAccessKeyId.NotFound','Unauthorized','ModelServiceNotActivated','ServiceNotActivated','Forbidden','PermissionDenied','WorkspaceAccessDenied','InvalidAccessKeyId','InvalidApiKeyError','ModelNotActivated','InsufficientBalance']
+   const error=known.includes(code)?code:'upstream'
+   return send(result.status===429?429:502,{error:error+'-'+result.status})
+ }
  const choice=(await result.json().catch(()=>null))?.choices?.[0]
  let translation=choice?.message?.content?.trim()
  if(!translation||choice.finish_reason&&choice.finish_reason!=='stop'||translation.includes(config.key))return send(502,{error:'invalid-response'})
