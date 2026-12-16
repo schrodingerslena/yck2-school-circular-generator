@@ -105,7 +105,11 @@ test('drafting requires quota, limits input and returns only reviewed fields',as
  assert.equal((await request({},'')).status,429)
  assert.equal(calls,before)
  record.day--
- assert.equal((await (await request({},'')).json()).remaining,99)
+ const independent={AI,TRIAL_PASSWORD:'',QWEN_WORKSPACE:'',DASHSCOPE_API_KEY:''}
+ assert.equal((await (await request({},'',independent)).json()).remaining,99)
+ assert.equal((await get(auth,{...env,...independent})).status,503)
+ assert.equal((await post('校務',0,{}, {...env,...independent})).status,503)
+ assert.equal((await request({},'',{AI,TRIAL_LIMIT:null})).status,503)
 })
 
 test('anonymous trial and authenticated editor are separate',async()=>{

@@ -37,10 +37,11 @@ export default {async fetch(req,env){
    return out
  }
  if(!['/teacher','/api/draft','/api/translate'].includes(url.pathname))return send(404,{})
- const config=settings(env)
- if(!config||!env.TRIAL_LIMIT||!/^[!-~]{16,128}$/.test(env.TRIAL_PASSWORD||''))
-   return new Response('請檢查三項密鑰設定。Check all three Worker secrets.',{status:503,headers})
  const isDraft=url.pathname==='/api/draft'&&req.method==='POST'
+ const config=isDraft?null:settings(env)
+ if(!env.TRIAL_LIMIT)return send(503,{error:'rate-config'})
+ if(!isDraft&&(!config||!/^[!-~]{16,128}$/.test(env.TRIAL_PASSWORD||'')))
+   return new Response('請檢查三項密鑰設定。Check all three Worker secrets.',{status:503,headers})
  if(!isDraft&&!await matches(req.headers.get('Authorization')||'','Basic '+btoa('teacher:'+env.TRIAL_PASSWORD)))
    return new Response('Sign in as teacher',{status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="YCK2 trial - teacher"'}})
  if(reading&&url.pathname==='/teacher'){
@@ -62,7 +63,7 @@ export default {async fetch(req,env){
  try{input=JSON.parse(body)}catch{return send(400,{})}
  if(isDraft){
    const ip=req.headers.get('CF-Connecting-IP')
-   if(!ip||!env.DRAFT_QUOTA)return send(503,{error:'unavailable'})
+   if(!ip||!env.DRAFT_QUOTA)return send(503,{error:'quota-config'})
    let remaining
    return await draft(input,env,(status,data)=>send(status,{...data,remaining}),async()=>{
      const quota=env.DRAFT_QUOTA
