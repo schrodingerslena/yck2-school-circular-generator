@@ -8,12 +8,29 @@ main{display:grid;grid-template-columns:clamp(370px,33vw,480px) 1fr;height:calc(
 details{border-top:1px solid #dbe2ec;padding:14px 0}summary{cursor:pointer;font-weight:bold;font-size:15px;color:#243f65}summary small{float:right;font-weight:400;font-size:12px}details[open] summary{color:#2059c4;margin-bottom:10px}details textarea{min-height:60px}details button{margin:6px 0}details .pair{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tool{padding:10px 0;color:#536882;line-height:1.6;font-size:13px}.sheet .grid{table-layout:fixed;margin:10px 0}.grid td:first-child{width:auto}.grid tr:first-child{font-weight:bold;text-align:center;background:#eef1f5}.sheet td{overflow-wrap:anywhere}.sheet p:empty{display:none}.sheet .sub{font-weight:bold;margin-bottom:3px}.sheet p{margin:8px 0}.sheet .slip{line-height:1.45}.sheet footer{margin:10px auto}.sheet .r{white-space:pre-wrap}.sheet img{margin-bottom:8px}
 .listbox{margin:18px 0 10px;font-size:13px}.lineitem{display:flex;align-items:center;gap:8px;margin-top:7px}.lineitem span{color:#62728b;min-width:18px;text-align:center}.lineitem input{flex:1;margin:0}.lineitem button{margin:0;padding:10px 8px;font-size:13px}.moreEntry{color:#2159cf;background:#f1f6ff;width:100%}#switchUI{font-size:13px;padding:7px}html[lang=en-GB] header,html[lang=en-GB] .row{flex-wrap:wrap}html[lang=en-GB] header{height:auto;min-height:70px}html[lang=en-GB] summary small{float:none;margin-left:8px}html[lang=en-GB] #bi button{flex:1;padding:10px 6px} @media(max-width:780px){html[lang=en-GB] nav{flex-wrap:wrap;height:auto}html[lang=en-GB] .tabs button{padding:6px}}#bi{font-size:12px;margin:8px 0}#translationState{margin-top:6px}#editor summary{font-size:15px}.sheet{font:11pt/1.15 'Times New Roman','PMingLiU','新細明體',serif;padding:48px 48px 29px}.sheet table{font:inherit}.sheet td:first-child{width:19%}.sheet .grid td:first-child{width:auto}.sheet .tasks td:first-child{width:21%}.sheet .slip{line-height:1.15}.sheet td{padding:4px 8px}html[lang=en-GB] .sheet{padding:38px 76px 29px}html[lang=en-GB] .sheet td:first-child{width:26%}html[lang=en-GB] .grid td:first-child{width:auto}
 #options button{width:100%;text-align:left;line-height:1.6;font-weight:400}#options strong{display:block;color:#2354b4}#options button[aria-pressed=true]{background:#edf4ff;border-color:#245aca}.pick{border-bottom:1px solid #e7edf4}.pick>label{display:flex;align-items:center;gap:10px;cursor:pointer;padding:11px 0;margin:0;font-size:14px}.pick input[type=checkbox]{width:18px;height:18px;accent-color:#2159cf;margin:0}.answer{padding:0 0 12px 28px}.answer label{margin:0}.answer>label:first-child{font-size:0}.answer>label:has([data-k=fee]),.answer>label:has([data-k=eventDate]){font-size:12px}.answer input,.answer textarea{font-size:15px}.pick:has(:checked)>label{color:#1d50b6}.sheet *{font-family:'Times New Roman','PMingLiU','新細明體',serif}
-.writer{margin:12px 0;padding:12px;background:#f0f5ff;border-radius:10px}.writer small{display:block;line-height:1.6;margin:8px 0;color:#415572}.writer p{line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}.writer button{margin:4px 0}.writer #writeBtn{width:100%}.writer #draftPreview{background:white;border-radius:8px;padding:12px}.writer strong{color:#2354b4}</style>
-<header><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7"><path d="M5 2h10l5 5v15H5zM14 2v6h6M8 12h9M8 16h7"/></svg><b>通告工作室</b><span class=tag>YCK2</span><button id="switchUI" onclick="toggleEditorLanguage()">切換英文</button><small id=status class=push>本機示範</small><button id=mobile onclick="document.body.classList.toggle('view');this.textContent=document.body.classList.contains('view')?L('編輯','Edit'):L('預覽','Preview');fit()">預覽</button><button onclick="save()">儲存草稿</button><button onclick="printDoc()">列印 / PDF</button><button class=main onclick="if(complete(lang))word()">↓ Word</button></header>
+.writer{margin:12px 0;padding:12px;background:#f0f5ff;border-radius:10px}.writer small{display:block;line-height:1.6;margin:8px 0;color:#415572}.writer p{line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}.writer button{margin:4px 0}.writer #writeBtn{width:100%}.writer #draftPreview{background:white;border-radius:8px;padding:12px}.writer strong{color:#2354b4}
+header{height:auto;min-height:70px;flex-wrap:wrap;padding-block:8px}
+#docActions{display:flex;align-items:center;gap:8px;margin-left:auto;position:relative}
+#makeBoth{background:#eff5ff;color:#184fae;border-color:#cadbfa}
+#makeBoth:hover{background:#deebff}
+#makeBoth:disabled{opacity:.6;cursor:wait}
+#wordMenu{position:absolute;right:0;top:calc(100% + 6px);width:180px;z-index:20;background:white;border:1px solid #d7dfea;border-radius:12px;box-shadow:0 8px 26px #19345726;padding:5px}
+#wordMenu button{display:block;width:100%;text-align:left;border:none;padding:12px}
+@media screen and (min-width:781px){body{display:flex;flex-direction:column;height:100dvh}body>header{flex:none}main{min-height:0;height:auto;flex:1}}
+@media(max-width:780px){#docActions{width:100%;justify-content:flex-end}#docActions button{padding:10px 9px}header{justify-content:flex-end}header b{margin-right:auto}header .tag{display:none}}
+</style>
+<header><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7"><path d="M5 2h10l5 5v15H5zM14 2v6h6M8 12h9M8 16h7"/></svg><b>通告工作室</b><span class=tag>YCK2</span><button id="switchUI" onclick="toggleEditorLanguage()">切換英文</button><small id=status class=push>本機示範</small><button id=mobile onclick="document.body.classList.toggle('view');this.textContent=document.body.classList.contains('view')?L('編輯','Edit'):L('預覽','Preview');fit()">預覽</button><button onclick="save()">儲存草稿</button><button onclick="printDoc()">列印 / PDF</button><div id=docActions>
+<button id=makeBoth onclick="generateDraft()">翻譯並填入英文版</button>
+<button id=wordToggle class=main aria-expanded="false" aria-controls="wordMenu" onclick="toggleWordMenu()">下載 Word ▾</button>
+<div id=wordMenu hidden>
+<button id=wordZh onclick="downloadWord(0)">只下載中文</button>
+<button id=wordEn onclick="downloadWord(1)">只下載英文</button>
+<button id=wordBoth onclick="downloadWord(2)">下載中英雙語</button>
+</div></div></header>
 <main><aside><div class=row><h2>編輯通告</h2><button class=push onclick="start()">＋ 新通告</button></div>
 <div hidden class=tabs><button id=form onclick="mode(0)">自行輸入</button><button id=ai onclick="mode(1)">✦ 智能示範</button></div>
 <div id=demo hidden><div class=hint>本機規則示範，未連接 AI。請逐行填寫欄位，英文文字請另行核對。</div><textarea id=promptText rows=8 placeholder="標題：&#10;英文標題：&#10;日期：&#10;地點：&#10;英文地點：&#10;集合：&#10;解散：&#10;費用："></textarea><button class=main onclick="parseDemo()">套用至新通告</button></div>
-<div id=editor></div><div id=bi class=hint><details><summary id=termsHeading></summary><input id=filterTerms oninput="showTerms()"><div id=termRows style="max-height:240px;overflow:auto"></div></details><select id=provider onchange="providerInfo()"><option value=local></option><option value=qwen>Qwen-MT Plus</option></select><p id=providerStatus></p><div class=row><button id=makeBoth class=main onclick="generateDraft()">生成雙語</button><button onclick="exportBoth()">雙語 Word</button></div><div id=translationState role=status></div></div><p><small>草稿只保留在此瀏覽器，請勿輸入學生個人資料。</small></p><button onclick="restore()">開啟已儲存草稿</button></aside>
+<div id=editor></div><div id=bi class=hint><details><summary id=termsHeading></summary><input id=filterTerms oninput="showTerms()"><div id=termRows style="max-height:240px;overflow:auto"></div></details><select id=provider onchange="providerInfo()"><option value=local></option><option value=qwen>Qwen-MT Plus</option></select><p id=providerStatus></p><div id=translationState role=status></div></div><p><small>草稿只保留在此瀏覽器，請勿輸入學生個人資料。</small></p><button onclick="restore()">開啟已儲存草稿</button></aside>
 <section><nav><b>文件預覽</b><div class=tabs><button id=zh onclick="language(0)">中文</button><button id=en onclick="language(1)">English</button></div><small class=push id=count></small><button onclick="scale(-.1)">−</button><span id=zoom></span><button onclick="scale(.1)">＋</button></nav><div id=paper></div></section></main><div id=notice></div>
 <script src="glossary.js"></script><script>
 function showTerms(){
@@ -91,7 +108,8 @@ function localiseShell(){
  ['header button[onclick="printDoc()"]','列印 / PDF','Print / PDF'],['aside h2','編輯通告','Edit circular'],
  ['button[onclick="start()"]','＋ 新通告','＋ New circular'],['#form','自行輸入','Manual entry'],['#ai','✦ 智能示範','✦ Smart demo'],
  ['#demo .hint','本機規則示範，未連接人工智能。請逐行填寫欄位。','Local demo without AI. Enter one labelled field per line.'],
- ['#demo button','套用至新通告','Create circular'],['#bi button:last-child','雙語 Word','Bilingual Word'],
+ ['#demo button','套用至新通告','Create circular'],['#wordToggle','下載 Word ▾','Download Word ▾'],
+ ['#wordZh','只下載中文','Chinese only'],['#wordEn','只下載英文','English only'],['#wordBoth','下載中英雙語','Chinese and English'],
  ['aside > p small','草稿只保留在此瀏覽器，請勿輸入學生個人資料。','Drafts are stored in this browser only. Do not enter personal student information.'],
  ['button[onclick="restore()"]','開啟已儲存草稿','Open saved draft'],['nav b','文件預覽','Preview'],['#zh','中文','Chinese'],['#en','英文','English']]
  for(const [selector,z,e] of labels)document.querySelector(selector).textContent=L(z,e)
@@ -130,7 +148,7 @@ const closing=txt(L('補充說明','Additional notes'),'note',true)+listFields('
 const reply=sel(L('回條類型','Reply slip type'),'reply',[L('無回條','No reply slip'),L('知悉','Acknowledgement'),L('準時出席','Punctual attendance'),L('家庭報名','Family registration'),L('同意／不同意','Consent / Decline'),L('逐場勾選','Select sessions'),L('自訂回條','Custom reply slip')])
 const essentials='<div id="essentials">'+f(L('發文日期 *','Issue date *'),'date','date')+salutation+
  txt(L('通告標題 *','Subject *'),'title')+f(L('通告編號 *','Circular number *'),'num')+
- '<button id="fillEnglish" type="button" onclick="fillEnglish()"></button></div>'
+ '</div>'
 const intro=essentials+
  txt(L('活動內容及目的（可用簡短筆記）','Describe the activity and its purpose (drafting only)'),'purpose',true)+
  draftTools()+'<details><summary>'+L('固定句式（不用 AI）','Template openings (offline)')+'</summary><div id=options></div></details>'+
@@ -297,10 +315,7 @@ function offlineEngine(msg){
 }
 function translationSource(){return lang===1&&d.title[0].trim()&&!d.title[1].trim()?0:lang}
 function syncTranslationButtons(){
- const quick=$('fillEnglish')
- quick.hidden=lang===1&&!d.title[0].trim()
- quick.textContent=L('翻譯並填入英文版','Translate from Chinese and fill English fields')
- $('makeBoth').textContent=translationSource()===0?quick.textContent:'Translate to Chinese'
+ $('makeBoth').textContent=translationSource()===0?L('翻譯並填入英文版','Translate to English'):'Translate to Chinese'
 }
 function showEditor(){
  document.body.classList.remove('view')
@@ -321,9 +336,27 @@ function complete(i){
  input.oninput=()=>input.setCustomValidity('')
  return false
 }
-function fillEnglish(){return makeBilingual(0)}
+
 function generateDraft(){return makeBilingual(translationSource())}
-function exportBoth(){if(complete(lang)&&complete(1-lang))return word(true)}
+function toggleWordMenu(open=$('wordMenu').hidden){
+ $('wordMenu').hidden=!open
+ $('wordToggle').setAttribute('aria-expanded',String(open))
+}
+document.addEventListener('click',e=>{
+ if(!$('wordMenu').hidden&&!$('wordMenu').contains(e.target)&&!$('wordToggle').contains(e.target))toggleWordMenu(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('wordMenu').hidden){toggleWordMenu(false);$('wordToggle').focus()}
+})
+document.addEventListener('focusin',e=>{
+ if(!$('wordMenu').hidden&&!$('docActions').contains(e.target))toggleWordMenu(false)
+})
+function downloadWord(version){
+ toggleWordMenu(false)
+ $('wordToggle').focus()
+ if(version===2){if(complete(lang)&&complete(1-lang))return word(true)}
+ else if(complete(version))return word(false,version)
+}
 async function makeBilingual(source=lang){
  if(!complete(source))return
  const button=$('makeBoth'),msg=$('translationState'),original=d,snapshot=JSON.stringify(d),pairs=translationPairs(d,source,$('provider').value==='qwen')
@@ -337,8 +370,9 @@ async function makeBilingual(source=lang){
  let engine,usingModel=false
  function status(){msg.textContent=cloud?L('正在準備 Qwen 翻譯。','Preparing Qwen translation.'):L('正在準備翻譯，首次使用可能需下載語言包。','Preparing translation. A language pack may be downloaded.')}
  try{
-  msg.scrollIntoView({block:"center"})
+  showEditor()
   status()
+  tell(msg.textContent)
   const exact=pairs.every(p=>p.text.split(/[\n\t|｜]/).every(t=>!t.trim()||termMatch(t,source)||!/[a-zA-Z\u3400-\u9fff]/.test(t)))
   if(cloud)engine={translate:text=>qwenText(text,source)}
   else if(exact)engine={translate:text=>Promise.resolve(text)}
@@ -452,4 +486,4 @@ function fit(){let z=ratio||Math.min(1,(document.querySelector('section').client
 function scale(x){ratio=Math.max(.3,Math.min(1.6,parseFloat($('paper').style.zoom)+x));fit()}
 onresize=()=>{ratio=0;fit()};onload=()=>preview();start()
 function printDoc(){if(!complete(lang))return;document.body.classList.add('view');$('mobile').textContent=L('編輯','Edit');fit();window.print()}
-</script><script src="docx.js"></script><script src="word.js?v=20261215-3"></script></html>
+</script><script src="docx.js"></script><script src="word.js?v=20261216-4"></script></html>
