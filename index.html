@@ -165,7 +165,7 @@ function draftTools(){
  return '<div class="writer">'+sel(L('通告用途','Purpose'),'style',L(['通知安排','邀請參加','溫馨提示'],['Notice','Invitation','Reminder']))+
  field(L('希望家長做甚麼？（選填）','What should parents do? (optional)'),'action.'+lang)+
  '<button type="button" class="main" id="writeBtn" onclick="writeDraft()">'+L('AI 擬寫開頭及結尾','Draft opening and closing with AI')+'</button>'+
- '<small>'+L('每個 IP 每日最多 100 次，香港時間午夜重設。重新擬寫亦計算在內。','100 attempts per IP daily, including retries. Resets at midnight Hong Kong time.')+'</small><small id="writerStatus"  role="status">'+L('Cloudflare Workers AI · 只用虛構資料，生成前會先確認。','Cloudflare Workers AI · Use fictional details only. Review before sending.')+'</small>'+
+ '<small>'+L('每個 IP 每日最多 100 次，香港時間午夜重設。重新擬寫亦計算在內。自動重試不另扣次數。','100 attempts per IP daily, including manual retries. Automatic retries count once per request. Resets at midnight Hong Kong time.')+'</small><small id="writerStatus"  role="status">'+L('Cloudflare Workers AI · 只用虛構資料，生成前會先確認。','Cloudflare Workers AI · Use fictional details only. Review before sending.')+'</small>'+
  '<div id="draftPreview" hidden><strong>'+L('建議開頭','Suggested opening')+'</strong><p id="proposedOpening"></p><strong>'+L('建議結尾','Suggested closing')+'</strong><p id="proposedClosing"></p>'+
  '<button type="button" onclick="acceptDraft(0)">'+L('採用開頭','Use opening')+'</button> <button type="button" onclick="acceptDraft(1)">'+L('採用結尾','Use closing')+'</button> <button type="button" class="main" onclick="acceptDraft(2)">'+L('兩段都採用','Use both')+'</button></div></div>'
 }
@@ -188,7 +188,7 @@ async function writeDraft(){
   if(Number.isInteger(info.remaining))status.textContent+=L(' 今日此 IP 尚餘 '+info.remaining+' 次。',' Remaining today for this IP: '+info.remaining+'.')
   btn.textContent=L('重新擬寫','Try another draft')
  }catch(e){
-  status.textContent=({'503':L('擬稿服務暫時無法使用，原稿已保留。請稍後再試。','Drafting temporarily unavailable. Try again later.')+' (503)',daily:L('此 IP 今日已用完 100 次，請於香港時間午夜後再試。','Daily IP limit reached. Try again after midnight Hong Kong time.'),private:L('請移除聯絡資料、學號或網址。','Remove personal details and URLs.'),input:L('每欄最多 800 字。','Limit each field to 800 characters.'),limit:L('請稍後再試。','Try again shortly.'),changed:L('資料有變，請重新擬寫。','Details changed. Please regenerate.')})[e.message]||L('未能取得合適建議，原稿已保留。請重試。','No suitable draft returned. Your original is unchanged. Please retry.')+' ('+e.message+')'
+  status.textContent=({format:L('兩次擬稿都未能取得完整的開頭和結尾。原稿已保留，請稍後再試。','Could not obtain both paragraphs after two attempts. Your draft is unchanged. Please try again later.'),'503':L('擬稿服務暫時無法使用，原稿已保留。請稍後再試。','Drafting temporarily unavailable. Try again later.')+' (503)',daily:L('此 IP 今日已用完 100 次，請於香港時間午夜後再試。','Daily IP limit reached. Try again after midnight Hong Kong time.'),private:L('請移除聯絡資料、學號或網址。','Remove personal details and URLs.'),input:L('每欄最多 800 字。','Limit each field to 800 characters.'),limit:L('請稍後再試。','Try again shortly.'),changed:L('資料有變，請重新擬寫。','Details changed. Please regenerate.')})[e.message]||L('未能取得合適建議，原稿已保留。請重試。','No suitable draft returned. Your original is unchanged. Please retry.')+' ('+e.message+')'
  }finally{btn.disabled=false}
 }
 function acceptDraft(mode){

@@ -120,3 +120,26 @@ test('anonymous trial and authenticated editor are separate',async()=>{
  assert.match(await (await get(auth,bindings)).text(),/data-qwen="ready"/)
  assert.equal((await post('校務',0,{authorization:''})).status,401)
 })
+
+test('draft format recovery uses one quota slot and reviews both outputs',async()=>{
+ const {draft}=await import('./draft.mjs')
+ const data={language:'zh-HK',style:'notice',title:'數學日',purpose:'摺紙',target:'中一',action:''}
+ const good={opening:'本校舉辦數學日。',closing:'請鼓勵子女分享心得。'}
+ async function run(outputs,status,count){
+   let used=0,calls=0
+   const AI={run:async(m,p)=>{
+     if(!calls)assert.equal(p.response_format.type,'json_schema')
+     return outputs[calls++]
+   }}
+   const result=await draft(data,{...env,AI},(status,body)=>({status,body}),async()=>++used===1)
+   assert.equal(used,1)
+   assert.equal(calls,count)
+   assert.equal(result.status,status)
+   if(status===200)assert.deepEqual(result.body,good)
+ }
+ await run([{response:good}],200,1)
+ await run([{response:'**開頭：** 本校舉辦數學日。\n**結尾：** 請鼓勵子女分享心得。'}],200,1)
+ await run([{response:'<think>unfinished'},{response:'OPENING: 本校舉辦數學日。\nCLOSING: 請鼓勵子女分享心得。'}],200,2)
+ await run([{response:'{"opening":"abc'},{response:'opening: only'}],502,2)
+ await run([{response:'bad'},{response:{...good,closing:'請於9時到達。'}}],422,2)
+})
